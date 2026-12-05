@@ -1,4 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
+import logo from "../images/Logo.png";
+import ubicacion from "../images/ubicacion.png";
 import ContactForm from "./contact-form";
 
 const menuCategories = [
@@ -61,15 +64,18 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="hero-visual" aria-label="Espacio reservado para una imagen del negocio">
+          <div className="hero-visual">
             <div className="visual-glow" aria-hidden="true" />
+            <Image
+              className="hero-image"
+              src={logo}
+              alt="Logo de Hungry Lynx"
+              fill
+              priority
+              sizes="(max-width: 760px) 100vw, 45vw"
+            />
             <span className="visual-corner visual-corner-top" aria-hidden="true" />
             <span className="visual-corner visual-corner-bottom" aria-hidden="true" />
-            <div className="image-placeholder">
-              <span className="placeholder-icon" aria-hidden="true">＋</span>
-              <strong>Tu imagen irá aquí</strong>
-              <span>Añade una foto de Hungry Lynx cuando quieras</span>
-            </div>
             <span className="visual-caption">SABOR · PRODUCTOS · COMBOS</span>
           </div>
         </section>
@@ -117,10 +123,12 @@ export default function Home() {
               dirección y las indicaciones para llegar.
             </p>
           </div>
-          <div className="location-placeholder">
-            <span className="location-pin" aria-hidden="true">⌖</span>
-            <strong>Ubicación del negocio</strong>
-            <span>Añade aquí la dirección o el mapa</span>
+          <div className="location-image">
+            <Image
+              src={ubicacion}
+              alt="Mapa ilustrado de la ubicación de Hungry Lynx"
+              sizes="(max-width: 760px) 100vw, 40vw"
+            />
           </div>
         </section>
 

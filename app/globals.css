@@ -224,6 +224,12 @@ input {
     inset 0 0 26px rgb(255 11 120 / 4%);
 }
 
+.hero-image {
+  z-index: 1;
+  padding: 18px 26px 52px;
+  object-fit: contain;
+}
+
 .visual-glow {
   position: absolute;
   width: 220px;
@@ -235,6 +241,7 @@ input {
 
 .visual-corner {
   position: absolute;
+  z-index: 2;
   width: 36px;
   height: 36px;
   border-color: var(--yellow);
@@ -255,41 +262,9 @@ input {
   border-radius: 0 0 5px;
 }
 
-.image-placeholder {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 9px;
-  padding: 24px;
-  color: #f6f3f6;
-  text-align: center;
-}
-
-.placeholder-icon {
-  width: 52px;
-  height: 52px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 5px;
-  border: 1px solid rgb(0 232 255 / 50%);
-  border-radius: 14px;
-  color: var(--cyan);
-  font-size: 28px;
-  font-weight: 300;
-}
-
-.image-placeholder strong {
-  font-size: 17px;
-}
-
-.image-placeholder > span:last-child {
-  color: var(--muted);
-  font-size: 12px;
-}
-
 .visual-caption {
   position: absolute;
+  z-index: 2;
   right: 0;
   bottom: 24px;
   left: 0;
@@ -420,36 +395,17 @@ input {
   line-height: 1.7;
 }
 
-.location-placeholder {
+.location-image {
+  position: relative;
   min-height: 210px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border: 1px dashed #494651;
+  aspect-ratio: 1187 / 844;
+  overflow: hidden;
   border-radius: 13px;
-  background:
-    linear-gradient(45deg, transparent 48%, rgb(255 255 255 / 2%) 49%, rgb(255 255 255 / 2%) 51%, transparent 52%),
-    #111116;
-  background-size: 18px 18px;
-  text-align: center;
 }
 
-.location-pin {
-  color: var(--pink);
-  font-size: 30px;
+.location-image img {
+  object-fit: cover;
 }
-
-.location-placeholder strong {
-  font-size: 14px;
-}
-
-.location-placeholder > span:last-child {
-  color: var(--muted);
-  font-size: 12px;
-}
-
 .contact-section {
   display: flex;
   align-items: center;
