@@ -113,8 +113,7 @@ export default function Home() {
               <span className="menu-coming-soon-label">MUY PRONTO</span>
               <p className="menu-coming-soon-title">Estamos trabajando en ello</p>
               <p className="menu-coming-soon-description">
-                Estamos preparando nuestro menú para que encuentres tu próximo
-                antojo.
+                Estamos preparando nuestro menú.
               </p>
             </div>
           </div>
