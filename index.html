@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HUNGRY LYNX • 24/7 Open All Night</title>
+  <style>
+    /* ==========================================================================
+       1. PALETA DE COLORES NEÓN HUNGRY LYNX
+       ========================================================================== */
+    :root {
+      --bg-void: #070510;
+      --neon-pink: #ff1e9c;
+      --neon-pink-glow: rgba(255, 30, 156, 0.45);
+      --neon-cyan: #00f0ff;
+      --neon-cyan-glow: rgba(0, 240, 255, 0.35);
+      --neon-yellow: #ffd000;
+      --text-white: #ffffff;
+      --text-soft: #cbd5e1;
+      --font-display: "Arial Black", "Impact", "Segoe UI", system-ui, sans-serif;
+      --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg-void);
+      color: var(--text-white);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Fondo oscuro con resplandores neón sutiles y cuadrícula retro */
+    body {
+      display: flex;
+      flex-direction: column;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(255, 30, 156, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 85% 85%, rgba(0, 240, 255, 0.14) 0%, transparent 45%),
+        linear-gradient(to right, rgba(255, 30, 156, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+    }
+
+    /* ==========================================================================
+       2. CABECERA COMPACTA ARRIBA A LA IZQUIERDA (LOGO + NOMBRE DEL LOCAL)
+       ========================================================================== */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 10;
+      padding: 18px 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+
+    .brand-logo {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 10px var(--neon-pink-glow));
+    }
+
+    .brand-fallback {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1.5px solid var(--neon-pink);
+      background: rgba(255, 30, 156, 0.12);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      box-shadow: 0 0 14px var(--neon-pink-glow);
+    }
+
+    .brand-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 900;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      font-style: italic;
+      color: var(--neon-pink);
+      text-shadow: 0 0 12px var(--neon-pink-glow);
+    }
+
+    .brand-subtitle {
+      margin-top: 3px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 8px var(--neon-cyan-glow);
+    }
+
+    /* ==========================================================================
+       3. MENSAJE CENTRAL (ÚNICO PROTAGONISTA EN PANTALLA)
+       ========================================================================== */
+    .center-stage {
+      flex: 1;
+      width: 100%;
+      height: 100vh;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .wip-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      margin-bottom: 20px;
+      border-radius: 999px;
+      background: rgba(255, 208, 0, 0.1);
+      border: 1px solid rgba(255, 208, 0, 0.6);
+      color: var(--neon-yellow);
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      box-shadow: 0 0 18px rgba(255, 208, 0, 0.2);
+    }
+
+    .wip-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--neon-yellow);
+      box-shadow: 0 0 8px var(--neon-yellow);
+      animation: blink 1.6s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .main-message {
+      max-width: 720px;
+      font-family: var(--font-display);
+      font-size: clamp(1.7rem, 4.4vw, 3.1rem);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-white);
+      text-shadow: 0 0 22px rgba(255, 30, 156, 0.3);
+      margin-bottom: 16px;
+    }
+
+    .main-message span {
+      color: var(--neon-pink);
+      text-shadow:
+        0 0 12px var(--neon-pink),
+        0 0 28px var(--neon-pink-glow);
+    }
+
+    .sub-message {
+      max-width: 520px;
+      font-size: clamp(0.95rem, 2vw, 1.12rem);
+      color: var(--text-soft);
+      line-height: 1.6;
+    }
+
+    @media (max-width: 480px) {
+      .top-bar {
+        padding: 14px 16px;
+      }
+      .brand-logo,
+      .brand-fallback {
+        width: 40px;
+        height: 40px;
+      }
+      .brand-title {
+        font-size: 1rem;
+      }
+      .brand-subtitle {
+        font-size: 0.6rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Logo y nombre del local arriba a la izquierda -->
+  <header class="top-bar">
+    <div class="brand">
+      <img
+        src="Logo.png"
+        alt="Logo Hungry Lynx"
+        class="brand-logo"
+        onerror="this.style.display='none'; document.getElementById('logo-fallback').style.display='flex';"
+      />
+      <div id="logo-fallback" class="brand-fallback" aria-hidden="true">🐱</div>
+
+      <div class="brand-info">
+        <span class="brand-title">HUNGRY LYNX</span>
+        <span class="brand-subtitle">24/7 • OPEN ALL NIGHT</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Texto central único -->
+  <main class="center-stage">
+    <div class="wip-badge">
+      <span class="wip-dot"></span>
+      <span>WIP • WORK IN PROCESS</span>
+    </div>
+
+    <h1 class="main-message">
+      ESTAMOS PREPARANDO LA WEB DE <span>HUNGRY LYNX</span>
+    </h1>
+
+    <p class="sub-message">
+      Muy pronto podrás descubrir toda nuestra carta y novedades aquí.
+    </p>
+  </main>
+
+</body>
+</html>
