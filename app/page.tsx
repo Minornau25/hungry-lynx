@@ -108,8 +108,15 @@ export default function Home() {
             Estamos preparando nuestro menú digital. Contáctanos para consultar
             los productos y combos disponibles.
           </p>
-          <div className="menu-coming-soon" role="status">
-            Estamos trabajando en ello
+          <div className="menu-coming-soon" role="status" aria-live="polite">
+            <div className="menu-coming-soon-card">
+              <span className="menu-coming-soon-label">MUY PRONTO</span>
+              <p className="menu-coming-soon-title">Estamos trabajando en ello</p>
+              <p className="menu-coming-soon-description">
+                Estamos preparando nuestro menú para que encuentres tu próximo
+                antojo.
+              </p>
+            </div>
           </div>
         </section>
 
