@@ -127,6 +127,7 @@ export default function Home() {
             <Image
               src={ubicacion}
               alt="Mapa ilustrado de la ubicación de Hungry Lynx"
+              fill
               sizes="(max-width: 760px) 100vw, 40vw"
             />
           </div>

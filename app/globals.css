@@ -397,14 +397,14 @@ input {
 
 .location-image {
   position: relative;
-  min-height: 210px;
   aspect-ratio: 1187 / 844;
   overflow: hidden;
   border-radius: 13px;
+  background: #09080c;
 }
 
 .location-image img {
-  object-fit: cover;
+  object-fit: contain;
 }
 .contact-section {
   display: flex;
