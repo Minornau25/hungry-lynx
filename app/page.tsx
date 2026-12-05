@@ -43,9 +43,9 @@ export default function Home() {
               HUNGRY LYNX
             </p>
             <h1 id="hero-title">
-              El antojo llama.
+              ¿Tienes Hambre?
               <br />
-              <span>Nosotros respondemos.</span>
+              <span>Nosotros te ayudamos.</span>
             </h1>
             <p className="hero-description">
               Explora nuestros productos y combos, encuentra tu favorito y
@@ -55,9 +55,9 @@ export default function Home() {
               <a className="button button-primary" href="#menu">
                 Explorar el menú <span aria-hidden="true">↗</span>
               </a>
-              <a className="text-link" href="#contacto">
+              {/* <a className="text-link" href="#contacto">
                 Hacer un pedido <span aria-hidden="true">→</span>
-              </a>
+              </a> */}
             </div>
           </div>
 
@@ -78,7 +78,7 @@ export default function Home() {
           <div className="section-heading">
             <div>
               <p className="eyebrow">DESCUBRE HUNGRY LYNX</p>
-              <h2 id="menu-title">¿Qué se te antoja?</h2>
+              <h2 id="menu-title">¿Qué te apetece?</h2>
             </div>
             <p className="section-intro">
               Encuentra algo rico para ti o elige uno de nuestros combos.
@@ -110,7 +110,7 @@ export default function Home() {
             <h2 id="location-title">
               Estamos cerca
               <br />
-              <span>de tu próximo antojo.</span>
+              <span>de ti!.</span>
             </h2>
             <p>
               Encuentra aquí la ubicación de Hungry Lynx. Pronto añadiremos la
@@ -124,7 +124,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="contact-section section-wrap" id="contacto" aria-labelledby="contact-title">
+        {/* <section className="contact-section section-wrap" id="contacto" aria-labelledby="contact-title">
           <div>
             <p className="eyebrow">¿LISTO PARA PEDIR?</p>
             <h2 id="contact-title">Hablemos de comida.</h2>
@@ -134,7 +134,7 @@ export default function Home() {
             </p>
           </div>
           <ContactForm />
-        </section>
+        </section> */}
       </main>
 
       <footer className="site-footer">
