@@ -30,11 +30,11 @@ export default function Home() {
           <nav className="main-nav" aria-label="Navegación principal">
             <a href="#menu">Menú</a>
             <a href="#ubicacion">Ubicación</a>
-            <a href="#contacto">Contacto</a>
+            {/* <a href="#contacto">Contacto</a> */}
           </nav>
-          <Link className="button button-outline header-login" href="/iniciar-sesion">
+          {/* <Link className="button button-outline header-login" href="/iniciar-sesion">
             Iniciar sesión
-          </Link>
+          </Link> */}
         </div>
       </header>
 
@@ -108,6 +108,9 @@ export default function Home() {
             Estamos preparando nuestro menú digital. Contáctanos para consultar
             los productos y combos disponibles.
           </p>
+          <div className="menu-coming-soon" role="status">
+            Estamos trabajando en ello
+          </div>
         </section>
 
         <section className="visit-section section-wrap" id="ubicacion" aria-labelledby="location-title">
