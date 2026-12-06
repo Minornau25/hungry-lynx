@@ -288,8 +288,8 @@ input {
   margin-bottom: 28px;
 }
 
-.menu-section .section-heading > div {
-  margin-inline: 16px;
+.menu-section > :not(.menu-coming-soon) {
+  margin-inline: 30px;
 }
 
 .section-heading .eyebrow,
