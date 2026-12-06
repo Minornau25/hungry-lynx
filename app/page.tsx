@@ -159,10 +159,8 @@ export default function Home() {
         <Link className="wordmark" href="/" aria-label="Hungry Lynx, inicio">
           HUNGRY <span>LYNX</span>
         </Link>
-        <span>Buenos antojos empiezan aquí.</span>
-        <Link className="footer-login" href="/iniciar-sesion">
-          Acceso de clientes
-        </Link>
+        <span>Disfruta con nosotros.</span>
+        <span>v0.0.1</span>
       </footer>
     </>
   );

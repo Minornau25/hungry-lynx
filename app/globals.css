@@ -288,6 +288,10 @@ input {
   margin-bottom: 28px;
 }
 
+.menu-section .section-heading > div {
+  margin-inline: 16px;
+}
+
 .section-heading .eyebrow,
 .visit-copy .eyebrow,
 .contact-section .eyebrow {
