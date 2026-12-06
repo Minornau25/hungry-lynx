@@ -1,3 +1,15 @@
+import cafeConLecheImage from "../images/products/cafe-con-leche-lynx.png";
+import churrosImage from "../images/products/churros-lynx.png";
+import energyImage from "../images/products/energy-lynx.png";
+import jamonImage from "../images/products/jamon-lynx.png";
+import lecheMerengadaImage from "../images/products/leche-merengada-lynx.png";
+import lynxNoelImage from "../images/products/lynx-noel.png";
+import lynxImage from "../images/products/lynx.png";
+import midnightRacoonImage from "../images/products/midnight-racoon.png";
+import neonPandaImage from "../images/products/neon-panda.png";
+import snackMonsterImage from "../images/products/snack-monster.png";
+import tortillaImage from "../images/products/tortilla-lynx.png";
+
 const products = [
   {
     id: "tortilla-lynx",
@@ -6,6 +18,7 @@ const products = [
     description: "Bocadillo de tortilla de patata con pan recién horneado.",
     price: "$60.00",
     icon: "🥪",
+    image: tortillaImage,
   },
   {
     id: "jamon-lynx",
@@ -14,6 +27,7 @@ const products = [
     description: "Bocadillo de jamón ibérico de bellota con pan recién horneado.",
     price: "$60.00",
     icon: "🥪",
+    image: jamonImage,
   },
   {
     id: "churros-lynx",
@@ -22,6 +36,7 @@ const products = [
     description: "Churros recién hechos con chocolate caliente.",
     price: "$5.00",
     icon: "🍩",
+    image: churrosImage,
   },
   {
     id: "leche-merengada-lynx",
@@ -30,6 +45,7 @@ const products = [
     description: "Leche caliente con merengue y un toque de vainilla.",
     price: "$40.00",
     icon: "🍹",
+    image: lecheMerengadaImage,
   },
   {
     id: "cafe-con-leche-lynx",
@@ -38,6 +54,7 @@ const products = [
     description: "Café caliente con leche y un toque de vainilla.",
     price: "$40.00",
     icon: "☕",
+    image: cafeConLecheImage,
   },
   {
     id: "energy-lynx",
@@ -46,6 +63,7 @@ const products = [
     description: "Bebida energética con sabor a frutas tropicales.",
     price: "$40.00",
     icon: "🥤",
+    image: energyImage,
   },
     {
     id: "neon-panda",
@@ -54,6 +72,7 @@ const products = [
     description: "Figura de acción poco común con diseño original de la marca.",
     price: "$300.00",
     icon: "🧸",
+    image: neonPandaImage,
   },
   {
     id: "midnight-racoon",
@@ -62,6 +81,7 @@ const products = [
     description: "Figura de acción rara con diseño original de la marca.",
     price: "$600.00",
     icon: "🧸",
+    image: midnightRacoonImage,
   },
   {
     id: "snack-monster",
@@ -70,6 +90,7 @@ const products = [
     description: "Figura de acción épica con diseño original de la marca.",
     price: "$1200.00",
     icon: "🧸",
+    image: snackMonsterImage,
   },  
   {
     id: "lynx",
@@ -78,6 +99,16 @@ const products = [
     description: "Figura de acción legendaria con diseño original de la marca.",
     price: "$2400.00",
     icon: "🧸",
+    image: lynxImage,
+  },
+  {
+    id: "lynx-noel",
+    category: "Coleccionables",
+    name: "Lynx Noel",
+    description: "Figura de acción legendaria con diseño navideña. Promocional de temporada.",
+    price: "$100.00",
+    icon: "🧸",
+    image: lynxNoelImage,
   },
   {
     id: "rasca-y-gana-lynx",
@@ -86,6 +117,7 @@ const products = [
     description: "Juego de azar con premios sorpresa.",
     price: "$100.00",
     icon: "🎟️",
+    image: null,
   },
   {
     id: "billetera",
@@ -94,6 +126,7 @@ const products = [
     description: "Billetera con diseño original de la marca.",
     price: "$300.00",
     icon: "👛",
+    image: null,
   },
   {
     id: "bolsa-de-papel",
@@ -102,6 +135,7 @@ const products = [
     description: "Bolsa de papel con diseño original de la marca.",
     price: "$200.00",
     icon: "🛍️",
+    image: null,
   },
   {
     id: "bote-vacio",
@@ -110,6 +144,7 @@ const products = [
     description: "Bote vacío para almacenar productos.",
     price: "$4.00",
     icon: "🗑️",
+    image: null,
   },
 ];
 

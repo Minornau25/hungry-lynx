@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import products from "../product-data";
 import SiteNavigation from "../site-navigation";
@@ -32,8 +33,17 @@ export default function ProductsPage() {
           <div className="menu-grid">
             {products.map((product) => (
               <article className="menu-card" key={product.id}>
-                <div className="menu-product-art" aria-hidden="true">
-                  {product.icon}
+                <div className="menu-product-art">
+                  {product.image ? (
+                    <Image
+                      src={product.image}
+                      alt=""
+                      fill
+                      sizes="(max-width: 760px) 100vw, 33vw"
+                    />
+                  ) : (
+                    <span aria-hidden="true">{product.icon}</span>
+                  )}
                 </div>
                 <div className="menu-product-info">
                   <span className="menu-product-category">{product.category}</span>
