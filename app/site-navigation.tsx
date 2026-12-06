@@ -4,9 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const navigationLinks = [
-  { label: "Inicio", href: "/" },
-  { label: "Menú", href: "/#menu" },
-  { label: "Ubicación", href: "/#ubicacion" },
   { label: "Sobre nosotros", href: "/sobre-nosotros" },
 ];
 
