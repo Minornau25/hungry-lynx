@@ -10,13 +10,17 @@ const menuCategories = [
     number: "01",
     title: "Nuestros productos",
     description:
-      "Una variedad de opciones para encontrar justo lo que se te antoja.",
+      "Comida, bebidas, coleccionables y otros artículos de Hungry Lynx.",
+    href: "/productos",
+    link: "Ver productos",
   },
   {
     number: "02",
     title: "Combos",
     description:
-      "Tus favoritos juntos, en combinaciones hechas para disfrutar.",
+      "Una selección de productos juntos para disfrutar de tu combinación favorita.",
+    href: "/productos#combos",
+    link: "Ver combos",
   },
 ];
 
@@ -77,33 +81,23 @@ export default function Home() {
               Encuentra algo rico para ti o elige uno de nuestros combos.
             </p>
           </div>
-          <div className="menu-grid">
+          <div className="menu-category-grid">
             {menuCategories.map((category) => (
-              <article className="menu-card" key={category.number}>
+              <article className="menu-category-card" key={category.number}>
                 <span className="menu-number">{category.number}</span>
                 <div>
                   <h3>{category.title}</h3>
                   <p>{category.description}</p>
                 </div>
-                <a className="menu-card-link" href="#contacto">
-                  Consultar <span aria-hidden="true">↗</span>
-                </a>
+                <Link className="menu-card-link" href={category.href}>
+                  {category.link} <span aria-hidden="true">↗</span>
+                </Link>
               </article>
             ))}
           </div>
           <p className="menu-note">
-            Estamos preparando nuestro menú digital. Contáctanos para consultar
-            los productos y combos disponibles.
+            Explora el catálogo para ver los productos y combos disponibles.
           </p>
-          <div className="menu-coming-soon" role="status" aria-live="polite">
-            <div className="menu-coming-soon-card">
-              <span className="menu-coming-soon-label">MUY PRONTO</span>
-              <p className="menu-coming-soon-title">Estamos trabajando en ello</p>
-              <p className="menu-coming-soon-description">
-                Estamos preparando nuestro menú.
-              </p>
-            </div>
-          </div>
         </section>
 
         <section className="visit-section section-wrap" id="ubicacion" aria-labelledby="location-title">
