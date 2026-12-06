@@ -9,6 +9,10 @@ import midnightRacoonImage from "../images/products/midnight-racoon.png";
 import neonPandaImage from "../images/products/neon-panda.png";
 import snackMonsterImage from "../images/products/snack-monster.png";
 import tortillaImage from "../images/products/tortilla-lynx.png";
+import billeteraImage from "../images/products/billetera.png";
+import bolsapapelImage from "../images/products/bolsa-de-papel.png";
+import botevacioImage from "../images/products/bote-vacio.png";
+import rascayganaImage from "../images/products/rasca-y-gana-lynx.png";
 
 const products = [
   {
@@ -36,7 +40,7 @@ const products = [
     category: "Comida",
     name: "Churros con Chocolate",
     description: "Churros recién hechos con chocolate caliente.",
-    price: "$5.00",
+    price: "$40.00",
     icon: "🍩",
     image: churrosImage,
     rarity: null,
@@ -128,7 +132,7 @@ const products = [
     description: "Juego de azar con premios sorpresa.",
     price: "$100.00",
     icon: "🎟️",
-    image: null,
+    image: rascayganaImage,
     rarity: null,
   },
   {
@@ -138,7 +142,7 @@ const products = [
     description: "Billetera con diseño original de la marca.",
     price: "$300.00",
     icon: "👛",
-    image: null,
+    image: billeteraImage,
     rarity: null,
   },
   {
@@ -148,7 +152,7 @@ const products = [
     description: "Bolsa de papel con diseño original de la marca.",
     price: "$200.00",
     icon: "🛍️",
-    image: null,
+    image: bolsapapelImage,
     rarity: null,
   },
   {
@@ -158,7 +162,7 @@ const products = [
     description: "Bote vacío para almacenar productos.",
     price: "$4.00",
     icon: "🗑️",
-    image: null,
+    image: botevacioImage,
     rarity: null,
   },
 ];

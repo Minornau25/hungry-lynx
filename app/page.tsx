@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import logo from "../images/Logo.png";
 import ubicacion from "../images/ubicacion.png";
-import ContactForm from "./contact-form";
 import SiteNavigation from "./site-navigation";
 
 const menuCategories = [
