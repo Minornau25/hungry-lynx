@@ -115,8 +115,9 @@ export default function Home() {
               <span>de ti!.</span>
             </h2>
             <p>
-              Encuentra aquí la ubicación de Hungry Lynx. Pronto añadiremos la
-              dirección y las indicaciones para llegar.
+              Nos encontramos en el barrio de Groove, cerca del Maze Bank
+              Arena. Consulta el mapa para encontrar nuestra ubicación exacta
+              y poder visitarnos.
             </p>
           </div>
           <div className="location-image">
