@@ -47,10 +47,6 @@ export default function ProductsPage() {
             ))}
           </div>
 
-          <p className="menu-note">
-            Productos, descripciones y precios ficticios de ejemplo; sustituir
-            por la información real antes de publicar.
-          </p>
           <Link className="products-back-link" href="/#menu">
             <span aria-hidden="true">←</span> Volver a la página principal
           </Link>
