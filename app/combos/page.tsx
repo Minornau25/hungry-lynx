@@ -3,22 +3,22 @@ import SiteNavigation from "../site-navigation";
 
 const combos = [
   {
-    name: "Combo Callejero",
-    description: "Hamburguesa Lynx, Papas Fuego y una Limonada Neón.",
-    price: "$18.00",
+    name: "Combo 3x3",
+    description: "3 Comidas y 3 Bebidas a elegir del catálogo. Consultar condiciones.",
+    price: "$270.00",
     icon: "🍔",
   },
   {
-    name: "Combo Noche Rosa",
-    description: "Alitas Groove, Papas Fuego y un Batido Pink Lynx.",
-    price: "$19.50",
-    icon: "🍗",
+    name: "Combo 5x5",
+    description: "5 Comidas y 5 Bebidas a elegir del catálogo. Disponible solo para servicios de emergencia.",
+    price: "$450.00",
+    icon: "🍕",
   },
 ];
 
 export const metadata = {
   title: "Combos | Hungry Lynx",
-  description: "Descubre los combos de ejemplo de Hungry Lynx.",
+  description: "Descubre los combos de Hungry Lynx.",
 };
 
 export default function CombosPage() {
@@ -61,8 +61,14 @@ export default function CombosPage() {
           </div>
 
           <p className="menu-note">
-            Combos, descripciones y precios ficticios de ejemplo; sustituir por
-            la información real antes de publicar.
+            <strong>Condiciones de los combos:</strong> Los combos están sujetos a
+            disponibilidad; sus precios y composición pueden variar. Se
+            adquieren al realizar el pedido y no se reservan. Límite de un
+            Combo 3x3 por persona. No se permiten cambios ni sustituciones en
+            sus componentes. Revisa tu pedido antes de salir del
+            establecimiento. No se admiten cambios ni devoluciones, salvo
+            cuando la normativa aplicable disponga lo contrario. Revisar estas
+            condiciones antes de publicarlas.
           </p>
           <Link className="products-back-link" href="/#menu">
             <span aria-hidden="true">←</span> Volver a la página principal
