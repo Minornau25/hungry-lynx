@@ -71,14 +71,6 @@ const products = [
     price: "$18.00",
     icon: "🧢",
   },
-  {
-    id: "combos",
-    category: "Combo",
-    name: "Combo Callejero",
-    description: "Hamburguesa Lynx, Papas Fuego y una Limonada Neón.",
-    price: "$18.00",
-    icon: "🍔",
-  },
 ];
 
 export default products;

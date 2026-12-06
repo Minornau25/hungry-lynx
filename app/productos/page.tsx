@@ -31,11 +31,7 @@ export default function ProductsPage() {
 
           <div className="menu-grid">
             {products.map((product) => (
-              <article
-                className="menu-card"
-                id={product.id === "combos" ? "combos" : undefined}
-                key={product.id}
-              >
+              <article className="menu-card" key={product.id}>
                 <div className="menu-product-art" aria-hidden="true">
                   {product.icon}
                 </div>

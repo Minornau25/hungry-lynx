@@ -19,7 +19,7 @@ const menuCategories = [
     title: "Combos",
     description:
       "Una selección de productos juntos para disfrutar de tu combinación favorita.",
-    href: "/productos#combos",
+    href: "/combos",
     link: "Ver combos",
   },
 ];

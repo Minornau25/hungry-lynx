@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 const navigationLinks = [
   { label: "Productos", href: "/productos" },
+  { label: "Combos", href: "/combos" },
   { label: "Sobre nosotros", href: "/sobre-nosotros" },
 ];
 
