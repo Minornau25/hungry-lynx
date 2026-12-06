@@ -30,6 +30,7 @@ export default function Home() {
           <nav className="main-nav" aria-label="Navegación principal">
             <a href="#menu">Menú</a>
             <a href="#ubicacion">Ubicación</a>
+            <Link href="/sobre-nosotros">Sobre nosotros</Link>
             {/* <a href="#contacto">Contacto</a> */}
           </nav>
           {/* <Link className="button button-outline header-login" href="/iniciar-sesion">
