@@ -19,6 +19,7 @@ const products = [
     price: "$60.00",
     icon: "🥪",
     image: tortillaImage,
+    rarity: null,
   },
   {
     id: "jamon-lynx",
@@ -28,6 +29,7 @@ const products = [
     price: "$60.00",
     icon: "🥪",
     image: jamonImage,
+    rarity: null,
   },
   {
     id: "churros-lynx",
@@ -37,6 +39,7 @@ const products = [
     price: "$5.00",
     icon: "🍩",
     image: churrosImage,
+    rarity: null,
   },
   {
     id: "leche-merengada-lynx",
@@ -46,6 +49,7 @@ const products = [
     price: "$40.00",
     icon: "🍹",
     image: lecheMerengadaImage,
+    rarity: null,
   },
   {
     id: "cafe-con-leche-lynx",
@@ -55,6 +59,7 @@ const products = [
     price: "$40.00",
     icon: "☕",
     image: cafeConLecheImage,
+    rarity: null,
   },
   {
     id: "energy-lynx",
@@ -64,6 +69,7 @@ const products = [
     price: "$40.00",
     icon: "🥤",
     image: energyImage,
+    rarity: null,
   },
     {
     id: "neon-panda",
@@ -73,6 +79,7 @@ const products = [
     price: "$300.00",
     icon: "🧸",
     image: neonPandaImage,
+    rarity: { label: "Poco común", color: "uncommon" },
   },
   {
     id: "midnight-racoon",
@@ -82,6 +89,7 @@ const products = [
     price: "$600.00",
     icon: "🧸",
     image: midnightRacoonImage,
+    rarity: { label: "Raro", color: "rare" },
   },
   {
     id: "snack-monster",
@@ -91,6 +99,7 @@ const products = [
     price: "$1200.00",
     icon: "🧸",
     image: snackMonsterImage,
+    rarity: { label: "Épico", color: "epic" },
   },  
   {
     id: "lynx",
@@ -100,6 +109,7 @@ const products = [
     price: "$2400.00",
     icon: "🧸",
     image: lynxImage,
+    rarity: { label: "Legendario", color: "legendary" },
   },
   {
     id: "lynx-noel",
@@ -109,6 +119,7 @@ const products = [
     price: "$100.00",
     icon: "🧸",
     image: lynxNoelImage,
+    rarity: { label: "Legendario", color: "legendary" },
   },
   {
     id: "rasca-y-gana-lynx",
@@ -118,6 +129,7 @@ const products = [
     price: "$100.00",
     icon: "🎟️",
     image: null,
+    rarity: null,
   },
   {
     id: "billetera",
@@ -127,6 +139,7 @@ const products = [
     price: "$300.00",
     icon: "👛",
     image: null,
+    rarity: null,
   },
   {
     id: "bolsa-de-papel",
@@ -136,6 +149,7 @@ const products = [
     price: "$200.00",
     icon: "🛍️",
     image: null,
+    rarity: null,
   },
   {
     id: "bote-vacio",
@@ -145,6 +159,7 @@ const products = [
     price: "$4.00",
     icon: "🗑️",
     image: null,
+    rarity: null,
   },
 ];
 

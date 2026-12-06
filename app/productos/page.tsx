@@ -46,7 +46,18 @@ export default function ProductsPage() {
                   )}
                 </div>
                 <div className="menu-product-info">
-                  <span className="menu-product-category">{product.category}</span>
+                  <div className="menu-product-badges">
+                    <span className="menu-product-category">
+                      {product.category}
+                    </span>
+                    {product.rarity && (
+                      <span
+                        className={`menu-product-rarity rarity-${product.rarity.color}`}
+                      >
+                        {product.rarity.label}
+                      </span>
+                    )}
+                  </div>
                   <div className="menu-product-heading">
                     <h2>{product.name}</h2>
                     <span className="menu-product-price">{product.price}</span>

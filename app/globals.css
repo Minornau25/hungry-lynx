@@ -560,17 +560,58 @@ input {
   padding: 18px;
 }
 
-.menu-product-category {
+.menu-product-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.menu-product-category,
+.menu-product-rarity {
   display: inline-flex;
   padding: 5px 8px;
-  border: 1px solid rgb(255 11 120 / 30%);
   border-radius: 999px;
-  background: rgb(255 11 120 / 8%);
-  color: #ff6aa9;
   font-size: 9px;
   font-weight: 900;
   letter-spacing: 0.7px;
   text-transform: uppercase;
+}
+
+.menu-product-category {
+  border: 1px solid rgb(255 11 120 / 30%);
+  background: rgb(255 11 120 / 8%);
+  color: #ff6aa9;
+}
+
+.rarity-common {
+  border: 1px solid rgb(170 174 184 / 35%);
+  background: rgb(170 174 184 / 10%);
+  color: #b6bac4;
+}
+
+.rarity-uncommon {
+  border: 1px solid rgb(74 222 128 / 38%);
+  background: rgb(74 222 128 / 10%);
+  color: #4ade80;
+}
+
+.rarity-rare {
+  border: 1px solid rgb(96 165 250 / 40%);
+  background: rgb(96 165 250 / 10%);
+  color: #60a5fa;
+}
+
+.rarity-epic {
+  border: 1px solid rgb(192 132 252 / 40%);
+  background: rgb(192 132 252 / 10%);
+  color: #c084fc;
+}
+
+.rarity-legendary {
+  border: 1px solid rgb(255 210 10 / 40%);
+  background: rgb(255 210 10 / 10%);
+  color: var(--yellow);
 }
 
 .menu-product-heading {
