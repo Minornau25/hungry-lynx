@@ -1,26 +1,18 @@
+import Image from "next/image";
 import Link from "next/link";
+import logo from "../../images/Logo.png";
+import SiteNavigation from "../site-navigation";
 
 export const metadata = {
   title: "Sobre nosotros | Hungry Lynx",
   description:
-    "Conoce la historia, la idea y los valores de Hungry Lynx. Contenido provisional para completar.",
+    "Conoce la historia, la idea y los valores de Hungry Lynx.",
 };
 
 export default function AboutPage() {
   return (
     <>
-      <header className="site-header">
-        <div className="site-header-inner">
-          <Link className="wordmark" href="/" aria-label="Hungry Lynx, inicio">
-            HUNGRY <span>LYNX</span>
-          </Link>
-          <nav className="main-nav" aria-label="Navegación principal">
-            <Link href="/">Inicio</Link>
-            <Link href="/#menu">Menú</Link>
-            <Link href="/#ubicacion">Ubicación</Link>
-          </nav>
-        </div>
-      </header>
+      <SiteNavigation />
 
       <main className="about-page">
         <section className="about-hero content-width" aria-labelledby="about-title">
@@ -29,7 +21,7 @@ export default function AboutPage() {
             CONÓCENOS
           </p>
           <h1 id="about-title">
-            Detrás de cada antojo,
+            Detrás de cada compra,
             <br />
             <span>hay una historia.</span>
           </h1>
@@ -37,13 +29,17 @@ export default function AboutPage() {
             Este espacio cuenta quiénes somos, qué nos inspira y por qué nos
             encanta compartir buenos momentos alrededor de la comida.
           </p>
-          <span className="about-draft-note">
-            Texto de ejemplo: sustituir por la presentación real del negocio.
-          </span>
         </section>
 
         <section className="about-story section-wrap" aria-labelledby="story-title">
-          <div className="about-story-marker" aria-hidden="true">HL</div>
+          <div className="about-story-logo">
+            <Image
+              src={logo}
+              alt="Logo de Hungry Lynx"
+              fill
+              sizes="(max-width: 520px) 96px, (max-width: 760px) 110px, 180px"
+            />
+          </div>
           <div>
             <p className="eyebrow">NUESTRA HISTORIA</p>
             <h2 id="story-title">Una idea con mucho sabor</h2>
@@ -54,10 +50,6 @@ export default function AboutPage() {
               creciendo gracias a las ganas de probar, mejorar y crear algo
               propio.
             </p>
-            <p className="about-draft-note">
-              Historia ficticia para completar con el origen y los hitos reales
-              de Hungry Lynx.
-            </p>
           </div>
         </section>
 
@@ -67,10 +59,6 @@ export default function AboutPage() {
               <p className="eyebrow">LO QUE NOS MUEVE</p>
               <h2 id="values-title">Nuestra forma de hacerlo</h2>
             </div>
-            <p className="section-intro">
-              Tres ideas de ejemplo que podrás adaptar a la personalidad de tu
-              negocio.
-            </p>
           </div>
           <div className="about-value-grid">
             <article className="about-value-card">

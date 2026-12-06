@@ -3,6 +3,7 @@ import Link from "next/link";
 import logo from "../images/Logo.png";
 import ubicacion from "../images/ubicacion.png";
 import ContactForm from "./contact-form";
+import SiteNavigation from "./site-navigation";
 
 const menuCategories = [
   {
@@ -22,22 +23,7 @@ const menuCategories = [
 export default function Home() {
   return (
     <>
-      <header className="site-header">
-        <div className="site-header-inner">
-          <Link className="wordmark" href="/" aria-label="Hungry Lynx, inicio">
-            HUNGRY <span>LYNX</span>
-          </Link>
-          <nav className="main-nav" aria-label="Navegación principal">
-            <a href="#menu">Menú</a>
-            <a href="#ubicacion">Ubicación</a>
-            <Link href="/sobre-nosotros">Sobre nosotros</Link>
-            {/* <a href="#contacto">Contacto</a> */}
-          </nav>
-          {/* <Link className="button button-outline header-login" href="/iniciar-sesion">
-            Iniciar sesión
-          </Link> */}
-        </div>
-      </header>
+      <SiteNavigation />
 
       <main>
         <section className="hero content-width" aria-labelledby="hero-title">
