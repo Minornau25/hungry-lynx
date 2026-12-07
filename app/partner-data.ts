@@ -8,7 +8,7 @@ import taxiLogo from "../images/logos-convenios/taxi.png";
 import yellowjackLogo from "../images/logos-convenios/yellowjack.png";
 import pawnshopLogo from "../images/logos-convenios/pawnshop.png";
 import irishLogo from "../images/logos-convenios/irish.png";
-import bufetLogo from "../images/logos-convenios/bufet.png";
+import bufetLogo from "../images/logos-convenios/bufete.png";
 import vanillaLogo from "../images/logos-convenios/vanilla.png";
 
 const partners = [
