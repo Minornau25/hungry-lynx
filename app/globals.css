@@ -887,6 +887,157 @@ input {
   line-height: 1.5;
 }
 
+.agreements-hero {
+  padding-block: 96px 88px;
+}
+
+.agreements-hero h1 {
+  margin: 0;
+  font-size: clamp(42px, 5.3vw, 66px);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -1.6px;
+  line-height: 1.04;
+}
+
+.agreements-hero h1 span {
+  color: var(--pink);
+}
+
+.agreements-hero > p:not(.eyebrow) {
+  max-width: 610px;
+  margin: 22px 0 0;
+  color: #c3c0c8;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.agreements-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.agreement-card {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+
+.agreement-card:hover {
+  transform: translateY(-3px);
+  border-color: rgb(255 11 120 / 65%);
+}
+
+.agreement-logo {
+  position: relative;
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgb(255 210 10 / 32%);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle, rgb(255 210 10 / 13%), transparent 68%),
+    #0d0c12;
+}
+
+.agreement-logo span {
+  color: var(--yellow);
+  font-size: 23px;
+  font-weight: 1000;
+  letter-spacing: -1px;
+}
+
+.agreement-logo img {
+  padding: 8px;
+  object-fit: contain;
+}
+
+.agreement-status {
+  display: inline-flex;
+  margin: 0 0 8px;
+  padding: 5px 8px;
+  border: 1px solid rgb(255 11 120 / 30%);
+  border-radius: 999px;
+  background: rgb(255 11 120 / 8%);
+  color: #ff6aa9;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.agreement-info h3 {
+  margin: 0;
+  font-size: 17px;
+  font-style: italic;
+}
+
+.agreement-info > p:last-child {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.agreement-info > p:last-child span {
+  color: var(--cyan);
+  font-weight: 800;
+}
+
+.agreement-benefit-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.agreement-benefit-card {
+  min-height: 190px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background:
+    linear-gradient(145deg, rgb(255 11 120 / 6%), transparent 54%),
+    var(--panel);
+}
+
+.agreement-benefit-card > span {
+  color: var(--yellow);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.agreement-benefit-card h3 {
+  margin: 28px 0 8px;
+  font-size: 18px;
+  font-style: italic;
+}
+
+.agreement-benefit-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.agreements-contact {
+  margin-top: 40px;
+  margin-bottom: 20px;
+}
+
+.agreements-back {
+  padding-bottom: 10px;
+}
+
 .site-footer {
   min-height: 82px;
   display: flex;
@@ -1074,6 +1225,14 @@ button:focus-visible {
     grid-template-columns: 1fr;
   }
 
+  .agreements-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .agreement-benefit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .about-value-card {
     min-height: auto;
   }
@@ -1139,6 +1298,26 @@ button:focus-visible {
 
   .about-hero h1 {
     font-size: clamp(39px, 11vw, 54px);
+  }
+
+  .agreements-hero {
+    padding-block: 64px;
+  }
+
+  .agreements-hero h1 {
+    font-size: clamp(39px, 11vw, 54px);
+  }
+
+  .agreements-hero > p:not(.eyebrow) {
+    font-size: 14px;
+  }
+
+  .agreement-benefit-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .agreement-card {
+    grid-template-columns: 82px 1fr;
   }
 
   .about-hero > p:not(.eyebrow) {

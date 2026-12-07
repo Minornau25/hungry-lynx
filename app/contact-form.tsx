@@ -36,6 +36,7 @@ export default function ContactForm() {
         <option value="pedido">Quiero hacer un pedido</option>
         <option value="productos">Consultar productos</option>
         <option value="combos">Consultar combos</option>
+        <option value="convenio">Proponer un convenio</option>
         <option value="otro">Otra consulta</option>
       </select>
       <button className="auth-submit" type="submit">
