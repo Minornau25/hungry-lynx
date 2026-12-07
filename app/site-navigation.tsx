@@ -11,6 +11,7 @@ const navigationLinks = [
   { label: "Sugerencias", href: "/sugerencias" },
   { label: "Convenios", href: "/convenios" },
   { label: "Sobre nosotros", href: "/sobre-nosotros" },
+  { label: "Portal del equipo", href: "/iniciar-sesion" },
 ];
 
 export default function SiteNavigation() {
