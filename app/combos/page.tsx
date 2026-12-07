@@ -1,26 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
+import combos from "../combo-data";
 import SiteNavigation from "../site-navigation";
-
-const combos = [
-  {
-    name: "Combo 3x3",
-    description: "3 Comidas y 3 Bebidas a elegir del catálogo. Consultar condiciones.",
-    price: "$270.00",
-    icon: "🍔",
-  },
-    {
-    name: "Combo 6x6",
-    description: "6 Comidas y 6 Bebidas a elegir del catálogo. Consultar condiciones.",
-    price: "$540.00",
-    icon: "🍔",
-  },
-  {
-    name: "Combo 10x10",
-    description: "10 Comidas y 10 Bebidas a elegir del catálogo. Disponible solo para servicios de emergencia.",
-    price: "$900.00",
-    icon: "🍕",
-  },
-];
 
 export const metadata = {
   title: "Combos | Hungry Lynx",
@@ -50,9 +31,18 @@ export default function CombosPage() {
 
           <div className="menu-grid">
             {combos.map((combo) => (
-              <article className="menu-card" key={combo.name}>
-                <div className="menu-product-art" aria-hidden="true">
-                  {combo.icon}
+              <article className="menu-card" key={combo.id}>
+                <div className="menu-product-art">
+                  {combo.image ? (
+                    <Image
+                      src={combo.image}
+                      alt=""
+                      fill
+                      sizes="(max-width: 760px) 100vw, 33vw"
+                    />
+                  ) : (
+                    <span aria-hidden="true">{combo.icon}</span>
+                  )}
                 </div>
                 <div className="menu-product-info">
                   <span className="menu-product-category">Combo</span>
