@@ -887,6 +887,25 @@ input {
   line-height: 1.5;
 }
 
+.contact-form-inactive {
+  margin: 0 0 5px;
+  padding: 11px 12px;
+  border: 1px solid rgb(248 113 113 / 42%);
+  border-radius: 7px;
+  background: rgb(248 113 113 / 9%);
+  color: #fca5a5;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.contact-form .auth-submit:disabled {
+  border-color: #51434a;
+  background: #373137;
+  color: #c1b9bf;
+  cursor: not-allowed;
+  filter: none;
+}
+
 .agreements-hero {
   padding-block: 96px 88px;
 }

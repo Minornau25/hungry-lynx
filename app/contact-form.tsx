@@ -17,6 +17,12 @@ export default function ContactForm({ mode = "general" }: ContactFormProps) {
 
   return (
     <form className="contact-form" onSubmit={handleSubmit}>
+      {mode === "agreement" && (
+        <p className="contact-form-inactive" role="status">
+          El formulario está temporalmente inactivo. Todavía no es posible
+          enviar solicitudes de convenio.
+        </p>
+      )}
       <label htmlFor="contact-name">TU NOMBRE</label>
       <input
         id="contact-name"
@@ -34,6 +40,15 @@ export default function ContactForm({ mode = "general" }: ContactFormProps) {
             name="localName"
             type="text"
             placeholder="¿Cuál es el nombre de tu local?"
+            required
+          />
+          <label htmlFor="contact-phone">NÚMERO DE TELÉFONO</label>
+          <input
+            id="contact-phone"
+            name="phone"
+            type="tel"
+            autoComplete="tel"
+            placeholder="¿Cuál es tu número de teléfono?"
             required
           />
           <label htmlFor="contact-reason">¿EN QUÉ TE AYUDAMOS?</label>
@@ -66,8 +81,8 @@ export default function ContactForm({ mode = "general" }: ContactFormProps) {
           </select>
         </>
       )}
-      <button className="auth-submit" type="submit">
-        ENVIAR CONSULTA
+      <button className="auth-submit" type="submit" disabled={mode === "agreement"}>
+        {mode === "agreement" ? "ENVÍO TEMPORALMENTE INACTIVO" : "ENVIAR CONSULTA"}
       </button>
       {submitted && (
         <p className="contact-form-status" role="status">
