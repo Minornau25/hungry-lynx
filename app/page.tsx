@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import announcements from "./announcement-data";
+import events from "./event-data";
 import logo from "../images/Logo.png";
 import ubicacion from "../images/ubicacion.png";
 import SiteNavigation from "./site-navigation";
@@ -23,7 +25,24 @@ const menuCategories = [
   },
 ];
 
+function formatDate(date: string) {
+  return new Date(`${date}T00:00:00`).toLocaleDateString("es-ES", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
 export default function Home() {
+  const latestAnnouncement = [...announcements].sort(
+    (a, b) => b.publishedAt.localeCompare(a.publishedAt),
+  )[0];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const nextEvent = events
+    .filter((event) => new Date(`${event.date}T00:00:00`) >= today)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+
   return (
     <>
       <SiteNavigation />
@@ -97,6 +116,77 @@ export default function Home() {
           <p className="menu-note">
             Explora el catálogo para ver los productos y combos disponibles.
           </p>
+        </section>
+
+        <section className="community-highlights section-wrap" aria-label="Novedades y eventos">
+          <article className="highlight-card">
+            <div className="highlight-heading">
+              <div>
+                <p className="eyebrow">LO ÚLTIMO</p>
+                <h2>Último anuncio</h2>
+              </div>
+              <Link className="menu-card-link" href="/anuncios">
+                Todos los anuncios <span aria-hidden="true">↗</span>
+              </Link>
+            </div>
+            {latestAnnouncement ? (
+              <>
+                <p className="highlight-date">{latestAnnouncement.publishedAt}</p>
+                <h3>{latestAnnouncement.title}</h3>
+                <p>{latestAnnouncement.description}</p>
+              </>
+            ) : (
+              <p className="community-empty">
+                Todavía no hay anuncios publicados. Pronto compartiremos
+                nuestras novedades.
+              </p>
+            )}
+          </article>
+
+          <article className="highlight-card">
+            <div className="highlight-heading">
+              <div>
+                <p className="eyebrow">APÚNTALO</p>
+                <h2>Próximo evento</h2>
+              </div>
+              <Link className="menu-card-link" href="/eventos">
+                Ver eventos <span aria-hidden="true">↗</span>
+              </Link>
+            </div>
+            {nextEvent ? (
+              <>
+                <p className="highlight-date">{formatDate(nextEvent.date)}</p>
+                <h3>{nextEvent.title}</h3>
+                <p>{nextEvent.description}</p>
+                <p className="community-card-detail">{nextEvent.location}</p>
+              </>
+            ) : (
+              <p className="community-empty">
+                Todavía no hay próximos eventos anunciados.
+              </p>
+            )}
+          </article>
+        </section>
+
+        <section className="discord-section section-wrap" aria-labelledby="discord-title">
+          <div>
+            <p className="eyebrow">ÚNETE A LA COMUNIDAD</p>
+            <h2 id="discord-title">Estamos en Discord.</h2>
+            <p>Conecta con Hungry Lynx y mantente al día con la comunidad.</p>
+          </div>
+          <a
+            className="discord-link"
+            href="https://discord.gg/yM5CzMbBmt"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7.5 6.5 8.3 5l2.2.5a8.6 8.6 0 0 1 3 0l2.2-.5.8 1.5a7.7 7.7 0 0 1 2.2 2.7l.5 5.3-3.3 1-.8-1.2a8 8 0 0 1-5.8 0l-.8 1.2-3.3-1 .5-5.3a7.7 7.7 0 0 1 2.2-2.7Z" />
+              <circle cx="9.5" cy="10.5" r="1" />
+              <circle cx="14.5" cy="10.5" r="1" />
+            </svg>
+            Entrar a Discord <span aria-hidden="true">↗</span>
+          </a>
         </section>
 
         <section className="visit-section section-wrap" id="ubicacion" aria-labelledby="location-title">
