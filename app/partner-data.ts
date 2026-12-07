@@ -7,6 +7,9 @@ import mecasandyLogo from "../images/logos-convenios/mecasandy.png";
 import taxiLogo from "../images/logos-convenios/taxi.png";
 import yellowjackLogo from "../images/logos-convenios/yellowjack.png";
 import pawnshopLogo from "../images/logos-convenios/pawnshop.png";
+import irishLogo from "../images/logos-convenios/irish.png";
+import bufetLogo from "../images/logos-convenios/bufet.png";
+import vanillaLogo from "../images/logos-convenios/vanilla.png";
 
 const partners = [
   {
@@ -38,7 +41,7 @@ const partners = [
     name: "Buffet de Abogados Fernández",
     validFrom: "29/11/2026",
     initials: "04",
-    image: null,
+    image: bufetLogo,
     active: true,
   },
   {
@@ -46,7 +49,7 @@ const partners = [
     name: "Vanilla Unicorn",
     validFrom: "29/11/2026",
     initials: "05",
-    image: null,
+    image: vanillaLogo,
     active: true,
   },
   {
@@ -62,7 +65,7 @@ const partners = [
     name: "Irish Pub",
     validFrom: "30/11/2026",
     initials: "07",
-    image: null,
+    image: irishLogo,
     active: true,
   },
   {
