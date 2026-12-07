@@ -40,7 +40,7 @@ const products = [
     category: "Comida",
     name: "Churros con Chocolate",
     description: "Churros recién hechos con chocolate caliente.",
-    price: "$40.00",
+    price: "$60.00",
     icon: "🍩",
     image: churrosImage,
     rarity: null,
