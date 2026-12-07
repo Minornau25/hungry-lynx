@@ -8,10 +8,16 @@ const combos = [
     price: "$270.00",
     icon: "🍔",
   },
+    {
+    name: "Combo 6x6",
+    description: "6 Comidas y 6 Bebidas a elegir del catálogo. Consultar condiciones.",
+    price: "$540.00",
+    icon: "🍔",
+  },
   {
-    name: "Combo 5x5",
-    description: "5 Comidas y 5 Bebidas a elegir del catálogo. Disponible solo para servicios de emergencia.",
-    price: "$450.00",
+    name: "Combo 10x10",
+    description: "10 Comidas y 10 Bebidas a elegir del catálogo. Disponible solo para servicios de emergencia.",
+    price: "$900.00",
     icon: "🍕",
   },
 ];
@@ -64,7 +70,7 @@ export default function CombosPage() {
             <strong>Condiciones de los combos:</strong> Los combos están sujetos a
             disponibilidad; sus precios y composición pueden variar. Se
             adquieren al realizar el pedido y no se reservan. Límite de un
-            Combo 3x3 por persona. No se permiten cambios ni sustituciones en
+            Combo 6x6 o dos 3x3 por persona. No se permiten cambios ni sustituciones en
             sus componentes. Revisa tu pedido antes de salir del
             establecimiento. No se admiten cambios ni devoluciones, salvo
             cuando la normativa aplicable disponga lo contrario. Revisar estas
