@@ -14,6 +14,7 @@ const partners = [
     validFrom: "28/11/2026",
     initials: "01",
     image: upnatomLogo,
+    active: true,
   },
   {
     id: "ammucentral",
@@ -21,6 +22,7 @@ const partners = [
     validFrom: "28/11/2026",
     initials: "02",
     image: ammucentralLogo,
+    active: true,
   },
   {
     id: "bennys",
@@ -28,6 +30,7 @@ const partners = [
     validFrom: "29/11/2026",
     initials: "03",
     image: bennysLogo,
+    active: true,
   },
   {
     id: "bufet",
@@ -35,6 +38,7 @@ const partners = [
     validFrom: "29/11/2026",
     initials: "04",
     image: null,
+    active: true,
   },
   {
     id: "vanilla",
@@ -42,6 +46,7 @@ const partners = [
     validFrom: "29/11/2026",
     initials: "05",
     image: null,
+    active: true,
   },
   {
     id: "lscustom",
@@ -49,6 +54,7 @@ const partners = [
     validFrom: "30/11/2026",
     initials: "06",
     image: lscustomLogo,
+    active: true,
   },
   {
     id: "irish",
@@ -56,6 +62,7 @@ const partners = [
     validFrom: "30/11/2026",
     initials: "07",
     image: null,
+    active: true,
   },
   {
     id: "mecasandy",
@@ -63,6 +70,7 @@ const partners = [
     validFrom: "02/12/2026",
     initials: "08",
     image: mecasandyLogo,
+    active: true,
   },
   {
     id: "taxi",
@@ -70,6 +78,7 @@ const partners = [
     validFrom: "02/12/2026",
     initials: "09",
     image: taxiLogo,
+    active: true,
   },
   {
     id: "yellowjack",
@@ -77,6 +86,7 @@ const partners = [
     validFrom: "03/12/2026",
     initials: "10",
     image: yellowjackLogo,
+    active: true,
   },
   {
     id: "growshop",
@@ -84,6 +94,7 @@ const partners = [
     validFrom: "06/12/2026",
     initials: "11",
     image: growshopLogo,
+    active: true,
   },
 ];
 

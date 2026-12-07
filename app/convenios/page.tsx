@@ -67,10 +67,6 @@ export default function AgreementsPage() {
               <p className="eyebrow">NUESTROS CONVENIOS</p>
               <h2 id="partners-title">Locales asociados</h2>
             </div>
-            <p className="section-intro">
-              Estos espacios están reservados para mostrar los locales con los
-              que tenemos un convenio vigente.
-            </p>
           </div>
 
           <div className="agreements-grid">
@@ -89,7 +85,11 @@ export default function AgreementsPage() {
                   )}
                 </div>
                 <div className="agreement-info">
-                  <p className="agreement-status">Convenio</p>
+                  <p
+                    className={`agreement-status ${partner.active ? "agreement-status-active" : "agreement-status-inactive"}`}
+                  >
+                    {partner.active ? "Convenio activo" : "Convenio no activo"}
+                  </p>
                   <h3>{partner.name}</h3>
                   <p>
                     <span>Vigente desde:</span> {partner.validFrom}
@@ -135,7 +135,7 @@ export default function AgreementsPage() {
               en mente. Estudiaremos una propuesta adaptada a ambas partes.
             </p>
           </div>
-          <ContactForm />
+          <ContactForm mode="agreement" />
         </section>
 
         <div className="agreements-back section-wrap">
