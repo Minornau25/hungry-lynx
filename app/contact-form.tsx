@@ -42,7 +42,7 @@ export default function ContactForm({ mode = "general" }: ContactFormProps) {
             name="reason"
             type="text"
             value="Crear convenio"
-            readOnly
+            disabled
           />
         </>
       ) : (

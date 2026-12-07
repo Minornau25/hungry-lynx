@@ -6,6 +6,7 @@ import lscustomLogo from "../images/logos-convenios/lscustom.png";
 import mecasandyLogo from "../images/logos-convenios/mecasandy.png";
 import taxiLogo from "../images/logos-convenios/taxi.png";
 import yellowjackLogo from "../images/logos-convenios/yellowjack.png";
+import pawnshopLogo from "../images/logos-convenios/pawnshop.png";
 
 const partners = [
   {
@@ -89,10 +90,18 @@ const partners = [
     active: true,
   },
   {
+    id: "pawnshop",
+    name: "Pawn Shop Mahoe",
+    validFrom: "05/12/2026",
+    initials: "11",
+    image: pawnshopLogo,
+    active: true,
+  },
+  {
     id: "growshop",
     name: "Green District",
     validFrom: "06/12/2026",
-    initials: "11",
+    initials: "12",
     image: growshopLogo,
     active: true,
   },
