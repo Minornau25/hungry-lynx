@@ -6,7 +6,7 @@ import SiteNavigation from "../site-navigation";
 export const metadata = {
   title: "Sobre nosotros | Hungry Lynx",
   description:
-    "Conoce la historia, la idea y los valores de Hungry Lynx.",
+    "Conoce Hungry Lynx: una tienda de conveniencia 24/7 en Little Soul, Los Santos.",
 };
 
 export default function AboutPage() {
@@ -21,13 +21,14 @@ export default function AboutPage() {
             CONÓCENOS
           </p>
           <h1 id="about-title">
-            Detrás de cada compra,
+            Siempre hay algo
             <br />
-            <span>hay una historia.</span>
+            <span>esperándote.</span>
           </h1>
           <p>
-            Este espacio cuenta quiénes somos, qué nos inspira y por qué nos
-            encanta compartir buenos momentos alrededor de la comida.
+            Somos Hungry Lynx, una tienda de conveniencia abierta las 24 horas
+            en Little Soul, Los Santos. Un lugar para encontrar lo que buscas,
+            a cualquier hora del día o de la noche.
           </p>
         </section>
 
@@ -42,13 +43,15 @@ export default function AboutPage() {
           </div>
           <div>
             <p className="eyebrow">NUESTRA HISTORIA</p>
-            <h2 id="story-title">Una idea con mucho sabor</h2>
+            <h2 id="story-title">Una tienda con identidad propia</h2>
             <p>
-              Hungry Lynx empezó con una idea sencilla: preparar comida que
-              apetezca, compartirla con orgullo y hacer que cada visita se
-              sienta especial. Lo que comenzó como un pequeño proyecto fue
-              creciendo gracias a las ganas de probar, mejorar y crear algo
-              propio.
+              Hungry Lynx nace para ofrecer una experiencia distinta: una
+              tienda de conveniencia con una identidad moderna, urbana y
+              juvenil, reconocible por su lince y su lema «24/7 · OPEN ALL
+              NIGHT». Nuestra propuesta reúne comida, bebidas y otros
+              productos para acompañarte cuando más los necesitas. Queremos
+              crecer de forma sostenible y convertirnos en un punto de
+              referencia en Little Soul.
             </p>
           </div>
         </section>
@@ -63,26 +66,26 @@ export default function AboutPage() {
           <div className="about-value-grid">
             <article className="about-value-card">
               <span>01</span>
-              <h3>Sabor que se recuerda</h3>
+              <h3>Siempre disponibles</h3>
               <p>
-                Combinaciones preparadas para convertir un antojo cualquiera en
-                un momento para repetir.
+                Estamos abiertos las 24 horas para que encuentres una opción
+                conveniente de día y de noche.
               </p>
             </article>
             <article className="about-value-card">
               <span>02</span>
-              <h3>Hecho con dedicación</h3>
+              <h3>Una atención cercana</h3>
               <p>
-                Cuidamos cada detalle, desde la elección de los ingredientes
-                hasta la forma de servir.
+                Apostamos por un equipo preparado y amable, y por hacer que
+                cada visita sea una buena experiencia.
               </p>
             </article>
             <article className="about-value-card">
               <span>03</span>
-              <h3>Para compartir</h3>
+              <h3>Una comunidad activa</h3>
               <p>
-                Creemos que la buena comida sabe aún mejor cuando se disfruta
-                en buena compañía.
+                Queremos conectar con nuestros clientes mediante novedades,
+                promociones, eventos y colaboraciones.
               </p>
             </article>
           </div>
@@ -90,11 +93,11 @@ export default function AboutPage() {
 
         <section className="about-cta section-wrap">
           <div>
-            <p className="eyebrow">¿TE APETECE CONOCERNOS?</p>
-            <h2>Descubre lo que estamos preparando.</h2>
+            <p className="eyebrow">24/7 · OPEN ALL NIGHT</p>
+            <h2>Hungry Lynx te espera en Little Soul.</h2>
           </div>
-          <Link className="button button-primary" href="/#menu">
-            Volver al inicio <span aria-hidden="true">↗</span>
+          <Link className="button button-primary" href="/productos">
+            Explorar productos <span aria-hidden="true">↗</span>
           </Link>
         </section>
       </main>
@@ -103,7 +106,10 @@ export default function AboutPage() {
         <Link className="wordmark" href="/" aria-label="Hungry Lynx, inicio">
           HUNGRY <span>LYNX</span>
         </Link>
-        <span>Disfruta con nosotros.</span>
+        <Link className="footer-legal-link" href="/documentos-legales">
+          Documentos legales
+        </Link>
+        <span>24/7 · OPEN ALL NIGHT</span>
         <span>v0.0.1</span>
       </footer>
     </>

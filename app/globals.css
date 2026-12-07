@@ -1143,6 +1143,70 @@ input {
   line-height: 1.7;
 }
 
+.legal-notice {
+  max-width: 760px;
+  margin-top: 24px;
+  padding: 16px 18px;
+  border: 1px solid rgb(255 210 10 / 35%);
+  border-radius: 12px;
+  background: rgb(255 210 10 / 5%);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.legal-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  padding-top: 0;
+  padding-bottom: 30px;
+}
+
+.legal-index a,
+.legal-contact a {
+  color: var(--cyan);
+  font-weight: 700;
+}
+
+.legal-index a:hover,
+.legal-contact a:hover {
+  color: var(--pink-bright);
+}
+
+.legal-documents {
+  display: grid;
+  gap: 16px;
+  padding-top: 30px;
+}
+
+.legal-document h2 {
+  margin: 8px 0;
+  font-size: 20px;
+  font-style: italic;
+}
+
+.legal-document > p:not(.eyebrow),
+.legal-contact {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.legal-document strong {
+  color: #f7f6f8;
+}
+
+.legal-contact a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legal-documents > .products-back-link {
+  margin-top: 8px;
+}
+
 .community-section {
   padding-top: 45px;
 }
@@ -1303,6 +1367,15 @@ input {
 
 .site-footer .wordmark {
   font-size: 18px;
+}
+
+.footer-legal-link {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.footer-legal-link:hover {
+  color: var(--pink-bright);
 }
 
 .footer-login {

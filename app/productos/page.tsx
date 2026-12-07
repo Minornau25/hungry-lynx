@@ -78,6 +78,9 @@ export default function ProductsPage() {
         <Link className="wordmark" href="/" aria-label="Hungry Lynx, inicio">
           HUNGRY <span>LYNX</span>
         </Link>
+        <Link className="footer-legal-link" href="/documentos-legales">
+          Documentos legales
+        </Link>
         <span>Disfruta con nosotros.</span>
         <span>v0.0.1</span>
       </footer>
