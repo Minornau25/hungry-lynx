@@ -30,6 +30,14 @@ export default function LegalDocumentsPage() {
           </p>
         </header>
 
+        <nav className="legal-index section-wrap" aria-label="Documentos legales">
+          {legalDocuments.map((document) => (
+            <a key={document.id} href={`#${document.id}`}>
+              {document.label}
+            </a>
+          ))}
+        </nav>
+
         <section className="community-section section-wrap legal-documents" aria-label="Documentación legal">
           <article className="community-card legal-document" id="aviso-legal">
             <p className="eyebrow">01 · AVISO LEGAL</p>
