@@ -12,6 +12,7 @@ const legalDocuments = [
   { id: "privacidad", label: "Política de privacidad" },
   { id: "cookies", label: "Política de cookies" },
   { id: "condiciones", label: "Términos y condiciones" },
+  { id: "ooc", label: "OOC" },
 ];
 
 export default function LegalDocumentsPage() {
@@ -27,13 +28,6 @@ export default function LegalDocumentsPage() {
             Aviso legal, privacidad, cookies y condiciones de uso de Hungry
             Lynx.
           </p>
-          <aside className="legal-notice">
-            Hungry Lynx, Logan Carter, Little Soul, Los Santos y el Bufete de
-            Abogados Fernández son elementos ficticios de un entorno de
-            roleplay. Estos textos son informativos para ese contexto y no
-            constituyen asesoramiento jurídico ni documentos legales válidos
-            para una entidad real.
-          </aside>
         </header>
 
         <nav className="legal-index section-wrap" aria-label="Documentos legales">
@@ -49,24 +43,25 @@ export default function LegalDocumentsPage() {
             <p className="eyebrow">01 · AVISO LEGAL</p>
             <h2>Aviso legal</h2>
             <p>
-              <strong>Proyecto:</strong> Hungry Lynx, una tienda de
-              conveniencia ficticia.
+              <strong>Nombre comercial:</strong> Hungry Lynx.
             </p>
             <p>
-              <strong>Responsable dentro del roleplay:</strong> Logan Carter.
+              <strong>Titular y responsable:</strong> Logan Carter.
             </p>
             <p>
-              <strong>Ubicación ficticia:</strong> Little Soul, Los Santos.
+              <strong>Actividad:</strong> tienda de conveniencia abierta las
+              24 horas.
             </p>
             <p>
-              <strong>Referencia de asesoría en el roleplay:</strong> Bufete de
-              Abogados Fernández. Esta mención es ficticia y no implica la
-              participación ni el respaldo de un bufete real.
+              <strong>Domicilio:</strong> Little Soul, Los Santos.
             </p>
             <p>
-              Este sitio forma parte de una representación ficticia. No ofrece
-              servicios profesionales, asesoramiento jurídico ni acredita la
-              existencia de una empresa o dirección postal real.
+              <strong>Asesoría jurídica:</strong> Bufete de Abogados
+              Fernández.
+            </p>
+            <p>
+              Este sitio ofrece información sobre Hungry Lynx, sus productos,
+              combos, eventos y novedades.
             </p>
           </article>
 
@@ -74,23 +69,24 @@ export default function LegalDocumentsPage() {
             <p className="eyebrow">02 · PRIVACIDAD</p>
             <h2>Política de privacidad</h2>
             <p>
-              En esta versión, los formularios de contacto y acceso son
-              demostrativos y no están conectados a un servicio que envíe o
-              almacene sus respuestas. Los formularios de sugerencias y
-              propuestas están desactivados. No introduzcas datos personales
-              reales ni información sensible.
+              El responsable del tratamiento es Logan Carter, titular de
+              Hungry Lynx. Actualmente, los formularios de contacto y acceso
+              no están conectados a un servicio de envío o almacenamiento; las
+              sugerencias y propuestas están desactivadas. La información que
+              escribas en esos formularios no se envía ni se guarda en
+              servidores de Hungry Lynx.
             </p>
             <p>
               El sitio no cuenta actualmente con un sistema de cuentas ni con
-              una herramienta propia de analítica o publicidad. Si estas
-              funciones se habilitan, esta política deberá actualizarse para
-              explicar qué datos se usan, con qué finalidad y cómo ejercer los
-              derechos correspondientes.
+              herramientas propias de analítica o publicidad. Si se habilitan
+              funciones que recopilen datos, esta política se actualizará para
+              describir qué datos se utilizan, con qué finalidad y cómo
+              solicitar su acceso, rectificación o eliminación.
             </p>
             <p>
               Los enlaces a servicios externos, como Discord, llevan a
-              plataformas con sus propias políticas y prácticas de datos, que
-              no controla Hungry Lynx.
+              plataformas con sus propias políticas de privacidad, que no
+              controla Hungry Lynx.
             </p>
           </article>
 
@@ -115,11 +111,11 @@ export default function LegalDocumentsPage() {
             <p className="eyebrow">04 · CONDICIONES</p>
             <h2>Términos y condiciones</h2>
             <p>
-              El sitio y sus contenidos se ofrecen con fines informativos y de
-              roleplay. El catálogo, los combos, los eventos y las promociones
-              pueden cambiar y están sujetos a disponibilidad dentro de ese
-              entorno. Actualmente no se completan compras ni se envían
-              solicitudes desde los formularios del sitio.
+              El sitio y sus contenidos ofrecen información sobre Hungry Lynx.
+              El catálogo, los combos, los eventos y las promociones pueden
+              cambiar y están sujetos a disponibilidad. Actualmente, no se
+              completan compras ni se envían solicitudes desde los formularios
+              del sitio.
             </p>
             <p>
               Utiliza el sitio de forma respetuosa y no intentes interferir en
@@ -127,14 +123,27 @@ export default function LegalDocumentsPage() {
               referencia; Hungry Lynx no controla sus contenidos ni servicios.
             </p>
             <p>
-              La información de esta página puede actualizarse cuando cambie el
-              sitio o sus funciones. Estas condiciones son ficticias y no
-              sustituyen las condiciones de una entidad real.
+              Hungry Lynx puede actualizar la información de esta página
+              cuando cambien sus servicios o las funciones del sitio.
+            </p>
+          </article>
+
+          <article className="community-card legal-document legal-ooc" id="ooc">
+            <p className="eyebrow">OOC · FUERA DE PERSONAJE</p>
+            <h2>Aclaración OOC</h2>
+            <p>
+              Fuera de personaje: Hungry Lynx, Logan Carter, Little Soul, Los
+              Santos y el Bufete de Abogados Fernández pertenecen a un universo
+              ficticio de roleplay. La actividad, las personas y los lugares
+              descritos en esta página son parte de esa ambientación. Estos
+              documentos se han redactado para el contexto del roleplay y no
+              constituyen asesoramiento jurídico ni documentos legales válidos
+              para una empresa real.
             </p>
           </article>
 
           <p className="legal-contact">
-            Para consultas relacionadas con el proyecto de roleplay, visita la{" "}
+            Para consultas relacionadas con Hungry Lynx, visita la{" "}
             <a
               href="https://discord.gg/yM5CzMbBmt"
               target="_blank"
