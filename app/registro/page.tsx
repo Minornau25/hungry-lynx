@@ -11,8 +11,8 @@ export default function RegisterPage() {
         <p className="eyebrow">ALTA CON INVITACIÓN</p>
         <h1 id="register-title">Crear cuenta.</h1>
         <p className="auth-intro">
-          El código asigna automáticamente tu portal y lo vincula al Discord
-          indicado por el administrador.
+          Usa el username que recibiste por DM de Discord. La invitación asigna
+          tu portal y está vinculada a tu cuenta de Discord.
         </p>
         <AuthForm mode="register" />
         <Link className="auth-back" href="/iniciar-sesion">

@@ -93,7 +93,7 @@ export async function POST(request: Request) {
 
     await recordDiscordAudit(`❌ Registro no completado · usuario: ${username}`);
     return NextResponse.json(
-      { error: "El código no es válido, ha caducado o ya se ha utilizado." },
+      { error: "El código no es válido, ha caducado, ya se ha utilizado o está reservado a otro username." },
       { status: 400 },
     );
   }

@@ -21,9 +21,12 @@ cuentas solo se crean con invitaciones de un uso, vinculadas por el
 administrador a un Discord ID y a un rol. Las tablas tienen RLS activado; la
 clave `service_role` solo se utiliza en rutas de servidor.
 
-1. Crea un proyecto en Supabase y ejecuta
-   [`supabase/migrations/20261207210000_employee_portal.sql`](./supabase/migrations/20261207210000_employee_portal.sql)
-   desde el SQL Editor.
+1. Crea un proyecto en Supabase y ejecuta, en orden, las migraciones
+   [`20261207210000_employee_portal.sql`](./supabase/migrations/20261207210000_employee_portal.sql)
+   y
+   [`20261208060000_discord_createuser.sql`](./supabase/migrations/20261208060000_discord_createuser.sql)
+   desde el SQL Editor. La segunda migración añade el username asignado por
+   `/createuser` a las invitaciones y restringe su uso al nombre reservado.
 2. En **Authentication → URL Configuration**, configura el dominio web como
    Site URL. Mantén activo el proveedor de email/contraseña, pero desactiva el
    registro público de Supabase: las cuentas las crea exclusivamente el
@@ -31,15 +34,19 @@ clave `service_role` solo se utiliza en rutas de servidor.
    para estas cuentas: el servidor las crea confirmadas con un correo interno.
    Configura también una política de contraseña mínima de 12 caracteres y
    protección contra contraseñas filtradas si tu plan la ofrece.
-3. En Discord, crea un bot, invítalo al servidor con permiso para enviar
-   mensajes en el canal privado de auditoría y obtener/enviar mensajes
-   privados. Activa el acceso a DMs para el servidor y pide a los usuarios que
-   permitan mensajes privados del bot. Discord puede impedir un DM por la
-   configuración de privacidad del destinatario.
-4. En Vercel, configura estas variables para todos los entornos que vayas a
-   usar. No compartas ni publiques la clave de servicio, el token del bot ni
-   el secreto de invitaciones. Usa proyectos/credenciales distintos para
-   producción y pruebas; no conectes las previews a datos reales.
+3. En Discord Developer Portal, configura la aplicación y el bot. Copia el
+   Application ID y Public Key desde **General Information**; invita el bot
+   al servidor con los scopes `bot` y `applications.commands`, permiso para
+   enviar mensajes al canal privado de auditoría y capacidad para iniciar DMs.
+   Activa Developer Mode en Discord y copia el ID del servidor y el de cada
+   rol que podrá ejecutar `/createuser`. El usuario invitado debe permitir
+   DMs del servidor.
+4. En Vercel, configura las variables. Las claves de Discord que terminan en
+   `_PUBLIC_KEY`, los IDs de aplicación/servidor y los IDs de roles no son
+   tokens secretos, pero el token del bot, la clave `service_role`/secret y
+   el secreto administrativo sí lo son. Usa proyectos y credenciales
+   distintos para producción y pruebas; no conectes previews a los datos
+   reales.
 
 | Variable | Dónde obtenerla / uso |
 | --- | --- |
@@ -48,6 +55,10 @@ clave `service_role` solo se utiliza en rutas de servidor.
 | `SUPABASE_SERVICE_ROLE_KEY` | Clave `service_role`; exclusivamente servidor |
 | `DISCORD_BOT_TOKEN` | Token del bot de Discord; exclusivamente servidor |
 | `DISCORD_AUDIT_CHANNEL_ID` | ID del canal privado de auditoría |
+| `DISCORD_APPLICATION_ID` | Application ID de Discord; también se usa para validar interacciones |
+| `DISCORD_APPLICATION_PUBLIC_KEY` | Public Key de Discord para verificar la firma de interacciones |
+| `DISCORD_GUILD_ID` | ID del servidor donde se registra el comando (necesario para registrarlo desde local) |
+| `DISCORD_CREATEUSER_ROLE_IDS` | IDs de roles autorizados, separados por comas |
 | `INVITATION_ADMIN_SECRET` | Secreto aleatorio de al menos 32 caracteres para emitir invitaciones |
 | `NEXT_PUBLIC_SITE_URL` | URL pública completa, por ejemplo `https://www.tudominio.com` |
 
@@ -56,32 +67,34 @@ clave `service_role` solo se utiliza en rutas de servidor.
    referencia y reinicia `npm run dev`. Genera `INVITATION_ADMIN_SECRET` en tu
    equipo con `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`
    y guárdalo en Vercel y en un gestor de secretos; no lo envíes por Discord.
-6. Copia el **Discord ID del usuario** (modo desarrollador de Discord → copiar
-   ID). El administrador emite una invitación llamando desde un equipo seguro
-   a `POST https://TU-DOMINIO/api/admin/invitations` con
-   `Authorization: Bearer INVITATION_ADMIN_SECRET` y JSON como:
+6. Despliega la aplicación para que esté activa la ruta
+   `https://TU-DOMINIO/api/discord/interactions`. En Developer Portal → **General
+   Information**, pon esa URL como **Interactions Endpoint URL**. Discord
+   enviará un ping de validación.
+7. Para registrar el comando en el servidor, crea `.env.local` en esta carpeta
+   con `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID` y `DISCORD_GUILD_ID`, y
+   ejecuta:
 
-   ```json
-   {
-     "discordUserId": "123456789012345678",
-     "role": "employee",
-     "expiresInDays": 7
-   }
+   ```bash
+   npm run discord:register
    ```
 
-   Ejemplo desde PowerShell (reemplaza dominio, secreto e ID):
+   El script agrega `/createuser` sin eliminar otros comandos de la aplicación.
+   `DISCORD_GUILD_ID` y el token solo se necesitan en el entorno local para
+   registrar/actualizar el comando; no se publican en Git.
+8. En Vercel, configura los IDs de roles que pueden usar el comando en
+   `DISCORD_CREATEUSER_ROLE_IDS`, separados por comas si son varios. El
+   endpoint comprueba los IDs de roles exactos incluidos en la interacción,
+   no el nombre visible del rol.
 
-   ```powershell
-   curl.exe -X POST "https://TU-DOMINIO/api/admin/invitations" `
-     -H "Authorization: Bearer TU_SECRETO" `
-     -H "Content-Type: application/json" `
-     -d '{"discordUserId":"123456789012345678","role":"employee","expiresInDays":7}'
-   ```
-
-   `role` admite `employee` o `collaborator`. La respuesta contiene el código
-   de un solo uso; compártelo en privado con la persona indicada. No guardes ni
-   publiques la respuesta. Esta ruta no es una página administrativa: el
-   secreto debe usarse solo desde un equipo confiable o un gestor de secretos.
+El comando `/createuser` pide tres datos: miembro de Discord, portal
+(`employee` o `collaborator`) y username. Solo los miembros con alguno de los
+roles configurados pueden ejecutarlo. La invitación caduca en siete días y el
+bot envía el código por DM. La persona abre `/registro`, introduce exactamente
+el username asignado y el código, y elige su propia contraseña. El comando
+limita cada administrador a cinco invitaciones por hora. La antigua ruta
+administrativa HTTP `/api/admin/invitations` sigue disponible como alternativa
+manual protegida por `INVITATION_ADMIN_SECRET`.
 
 Los registros, inicios de sesión, solicitudes/restablecimientos de contraseña
 y fallos de entrega se guardan en la tabla privada `auth_audit_events` y se
