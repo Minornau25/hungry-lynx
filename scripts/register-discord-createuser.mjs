@@ -64,6 +64,20 @@ const command = {
   ],
 };
 
+const deleteUserCommand = {
+  name: "deleteuser",
+  description: "Eliminar la cuenta del portal de un miembro de Discord",
+  type: 1,
+  options: [
+    {
+      name: "member",
+      description: "Miembro de Discord cuya cuenta del portal se eliminará",
+      type: 6,
+      required: true,
+    },
+  ],
+};
+
 const endpoint = `https://discord.com/api/v10/applications/${applicationId}/guilds/${guildId}/commands`;
 const headers = {
   Authorization: `Bot ${botToken}`,
@@ -83,9 +97,10 @@ const commands = existingCommands.filter(
   (existing) =>
     typeof existing === "object" &&
     existing !== null &&
-    existing.name !== command.name,
+    existing.name !== command.name &&
+    existing.name !== deleteUserCommand.name,
 );
-commands.push(command);
+commands.push(command, deleteUserCommand);
 
 const response = await fetch(endpoint, {
   method: "PUT",
@@ -97,4 +112,4 @@ if (!response.ok) {
   throw new Error(`Discord rejected the command registration (${response.status}): ${details}`);
 }
 
-console.log("El comando /createuser se ha registrado en el servidor indicado.");
+console.log("Los comandos /createuser y /deleteuser se han registrado en el servidor indicado.");

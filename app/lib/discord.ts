@@ -1,5 +1,16 @@
 import { createSupabaseAdmin } from "./supabase-admin";
 
+export type DiscordEmbed = {
+  title?: string;
+  description?: string;
+  url?: string;
+  color?: number;
+  fields?: { name: string; value: string; inline?: boolean }[];
+  thumbnail?: { url: string };
+  footer?: { text: string };
+  timestamp?: string;
+};
+
 function getDiscordConfig() {
   const token = process.env.DISCORD_BOT_TOKEN;
   if (!token) throw new Error("Missing DISCORD_BOT_TOKEN");
@@ -8,7 +19,7 @@ function getDiscordConfig() {
 
 async function postDiscordMessage(
   channelId: string,
-  content: string,
+  content: string | { embeds: DiscordEmbed[] },
   suppressEmbeds = false,
 ) {
   const response = await fetch(
@@ -19,7 +30,10 @@ async function postDiscordMessage(
         Authorization: `Bot ${getDiscordConfig()}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ content, ...(suppressEmbeds ? { flags: 4 } : {}) }),
+      body: JSON.stringify({
+        ...(typeof content === "string" ? { content } : content),
+        ...(suppressEmbeds ? { flags: 4 } : {}),
+      }),
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     },
@@ -36,7 +50,10 @@ export async function sendDiscordAudit(content: string) {
   await postDiscordMessage(channelId, content.slice(0, 1900));
 }
 
-export async function sendDiscordDM(discordUserId: string, content: string) {
+export async function sendDiscordDM(
+  discordUserId: string,
+  content: string | { embeds: DiscordEmbed[] },
+) {
   const response = await fetch("https://discord.com/api/v10/users/@me/channels", {
     method: "POST",
     headers: {
@@ -62,7 +79,7 @@ export async function sendDiscordDM(discordUserId: string, content: string) {
     throw new Error("Discord returned an invalid DM channel");
   }
 
-  await postDiscordMessage(channel.id, content, true);
+  await postDiscordMessage(channel.id, content, typeof content === "string");
 }
 
 export async function recordDiscordAudit(content: string) {

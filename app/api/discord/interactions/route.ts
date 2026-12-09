@@ -1,5 +1,6 @@
 import { createHash, randomBytes, verify } from "node:crypto";
 import { NextResponse } from "next/server";
+import logo from "@/images/Logo.png";
 import {
   isValidUsername,
   normalizeUsername,
@@ -14,12 +15,25 @@ export const maxDuration = 60;
 
 type JsonRecord = Record<string, unknown>;
 
+class DiscordCommandError extends Error {
+  constructor(
+    message: string,
+    readonly auditReason: string = message,
+  ) {
+    super(message);
+  }
+}
+
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function getString(value: unknown) {
   return typeof value === "string" ? value : "";
+}
+
+function isPortalRole(value: string): value is PortalRole {
+  return value === "employee" || value === "collaborator";
 }
 
 function getOption(options: unknown[], name: string) {
@@ -113,7 +127,7 @@ async function createInvitationAndSendDM(input: {
 
   if (error) {
     console.error("[discord-createuser] Invitation insert failed:", error.message);
-    throw new Error("No se pudo crear la invitación.");
+    throw new DiscordCommandError("No se pudo crear la invitación.", error.message);
   }
   if (invitationCreated !== true) {
     throw new Error("Ese usuario de Discord o username ya tiene una cuenta o una invitación activa.");
@@ -137,14 +151,29 @@ async function createInvitationAndSendDM(input: {
   try {
     await sendDiscordDM(
       input.discordUserId,
-      [
-        "Has recibido una invitación al portal privado de Hungry Lynx.",
-        `Portal: ${portalLabel}`,
-        `Nombre de usuario asignado: ${input.username}`,
-        `Código de un solo uso: ${code}`,
-        `Regístrate aquí: ${registrationUrl}`,
-        "Introduce exactamente ese nombre de usuario y crea tu contraseña en la web. El código caduca en 7 días. No compartas este mensaje.",
-      ].join("\n"),
+      {
+        embeds: [
+          {
+            title: "Invitación al portal Hungry Lynx",
+            description:
+              `Ya puedes crear tu cuenta de **${portalLabel}**.\n\n` +
+              `1. Abre [la página de registro](${registrationUrl}).\n` +
+              `2. Escribe el nombre de usuario y el código de invitación de este mensaje.\n` +
+              "3. Crea una contraseña de al menos 12 caracteres.\n\n" +
+              "La invitación caduca en 7 días y solo se puede utilizar una vez.",
+            url: registrationUrl,
+            color: 0x8b5cf6,
+            thumbnail: { url: new URL(logo.src, siteUrl).toString() },
+            fields: [
+              { name: "Portal", value: portalLabel, inline: true },
+              { name: "Nombre de usuario", value: `\`${input.username}\``, inline: true },
+              { name: "Código de invitación", value: `\`${code}\`` },
+            ],
+            footer: { text: "No compartas este código. El equipo de Hungry Lynx nunca te pedirá tu contraseña." },
+            timestamp: new Date().toISOString(),
+          },
+        ],
+      },
     );
   } catch (error) {
     console.error(
@@ -160,8 +189,60 @@ async function createInvitationAndSendDM(input: {
     if (deleteError) {
       console.error("[discord-createuser] Could not remove undelivered invitation:", deleteError.message);
     }
-    throw new Error("No se pudo enviar el DM. Comprueba que esa persona permite mensajes privados del bot.");
+    throw new DiscordCommandError(
+      "No se pudo enviar el DM. Comprueba que esa persona permite mensajes privados del bot.",
+      error instanceof Error ? error.message : "Error desconocido al enviar el DM.",
+    );
   }
+}
+
+async function deletePortalUser(discordUserId: string) {
+  const admin = createSupabaseAdmin();
+  const { data: profile, error: profileError } = await admin
+    .from("profiles")
+    .select("id, username, role")
+    .eq("discord_user_id", discordUserId)
+    .maybeSingle();
+
+  if (profileError) {
+    console.error("[discord-deleteuser] Account lookup failed:", profileError.message);
+    throw new DiscordCommandError("No se pudo consultar la cuenta del portal.", profileError.message);
+  }
+
+  const { count: revokedInvitations, error: invitationError } = await admin
+    .from("employee_invitations")
+    .delete({ count: "exact" })
+    .eq("discord_user_id", discordUserId)
+    .is("used_at", null);
+
+  if (invitationError) {
+    console.error("[discord-deleteuser] Invitation revocation failed:", invitationError.message);
+    throw new DiscordCommandError(
+      "No se pudieron revocar las invitaciones pendientes.",
+      invitationError.message,
+    );
+  }
+
+  if (!profile) {
+    return { profile: null, revokedInvitations: revokedInvitations ?? 0 };
+  }
+
+  const { error: deleteError } = await admin.auth.admin.deleteUser(profile.id);
+  if (deleteError) {
+    console.error("[discord-deleteuser] Auth user deletion failed:", deleteError.message);
+    throw new DiscordCommandError("No se pudo eliminar la cuenta del portal.", deleteError.message);
+  }
+
+  return { profile, revokedInvitations: revokedInvitations ?? 0 };
+}
+
+function getAuditErrorReason(error: unknown) {
+  const message = error instanceof DiscordCommandError
+    ? error.auditReason
+    : error instanceof Error
+      ? error.message
+      : "Error inesperado.";
+  return message.replace(/[\r\n]+/g, " ").slice(0, 300);
 }
 
 export async function POST(request: Request) {
@@ -208,7 +289,8 @@ export async function POST(request: Request) {
   if (!applicationId || expectedApplicationId !== applicationId) {
     return NextResponse.json({ error: "Discord application mismatch." }, { status: 401 });
   }
-  if (interaction.data.name !== "createuser") {
+  const commandName = interaction.data.name;
+  if (commandName !== "createuser" && commandName !== "deleteuser") {
     return ephemeralResponse("Comando no reconocido.");
   }
 
@@ -235,17 +317,18 @@ export async function POST(request: Request) {
   const options = Array.isArray(interaction.data.options) ? interaction.data.options : [];
   const discordUserId = getString(getOption(options, "member"));
   const selectedRole = getString(getOption(options, "portal"));
+  const portalRole = isPortalRole(selectedRole) ? selectedRole : null;
   const username = normalizeUsername(getOption(options, "username"));
 
-  if (
-    !/^\d{17,20}$/.test(discordUserId) ||
-    (selectedRole !== "employee" && selectedRole !== "collaborator") ||
-    !isValidUsername(username)
-  ) {
-    return ephemeralResponse("Revisa el miembro, el portal y el username. El username debe tener 3–24 caracteres y usar letras, números, punto, guion o guion bajo.");
+  if (!/^\d{17,20}$/.test(discordUserId)) {
+    return ephemeralResponse("Selecciona un miembro de Discord válido.");
+  }
+  if (commandName === "createuser" &&
+      (portalRole === null || !isValidUsername(username))) {
+    return ephemeralResponse("Revisa el portal y el username. El username debe tener 3–24 caracteres y usar letras, números, punto, guion o guion bajo.");
   }
   if (discordUserId === requesterId) {
-    return ephemeralResponse("No puedes crear una invitación para tu propia cuenta.");
+    return ephemeralResponse("No puedes usar este comando sobre tu propia cuenta.");
   }
 
   const interactionId = getString(interaction.id);
@@ -279,27 +362,48 @@ export async function POST(request: Request) {
 
   let responseMessage: string;
   try {
-    const portalRole: PortalRole = selectedRole;
     const rateLimitAllowed = await consumeRateLimit(
       request,
-      "discord-createuser",
+      `discord-${commandName}`,
       requesterId,
       5,
       3600,
     );
     if (!rateLimitAllowed) {
-      responseMessage = "Has creado demasiadas invitaciones. Espera una hora e inténtalo de nuevo.";
-    } else {
+      responseMessage = commandName === "createuser"
+        ? "Has creado demasiadas invitaciones. Espera una hora e inténtalo de nuevo."
+        : "Has eliminado demasiadas cuentas. Espera una hora e inténtalo de nuevo.";
+    } else if (commandName === "createuser") {
+      if (portalRole === null) {
+        throw new Error("El portal seleccionado no es válido.");
+      }
       await createInvitationAndSendDM({ discordUserId, username, role: portalRole });
       await recordDiscordAudit(
         `📝 Invitación creada desde Discord · username: ${username} · rol: ${portalRole} · usuario invitado: ${discordUserId} · solicitante: ${requesterId}`,
       );
       responseMessage = `Invitación creada para <@${discordUserId}> con el username \`${username}\`. Le he enviado el código por DM.`;
+    } else {
+      const result = await deletePortalUser(discordUserId);
+      if (result.profile) {
+        await recordDiscordAudit(
+          `🗑️ Cuenta eliminada desde Discord · username: ${result.profile.username} · rol: ${result.profile.role} · usuario: ${discordUserId} · solicitante: ${requesterId}`,
+        );
+        responseMessage = `Se eliminó la cuenta \`${result.profile.username}\` del portal para <@${discordUserId}>. No se modificó su cuenta ni sus roles de Discord.`;
+      } else {
+        await recordDiscordAudit(
+          `🗑️ Sin cuenta activa · invitaciones pendientes revocadas: ${result.revokedInvitations} · usuario: ${discordUserId} · solicitante: ${requesterId}`,
+        );
+        responseMessage = result.revokedInvitations > 0
+          ? `No había una cuenta activa para <@${discordUserId}>; se revocaron ${result.revokedInvitations} invitaciones pendientes.`
+          : `No se encontró una cuenta activa ni invitaciones pendientes para <@${discordUserId}>.`;
+      }
     }
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error inesperado al crear la invitación.";
+    const message = error instanceof Error
+      ? error.message
+      : `Error inesperado al ejecutar /${commandName}.`;
     await recordDiscordAudit(
-      `❌ Falló /createuser · username: ${username} · rol: ${selectedRole} · usuario invitado: ${discordUserId} · solicitante: ${requesterId}`,
+      `❌ Falló /${commandName} · ${commandName === "createuser" ? `username: ${username} · rol: ${selectedRole} · ` : ""}usuario: ${discordUserId} · solicitante: ${requesterId} · motivo: ${getAuditErrorReason(error)}`,
     );
     responseMessage = message;
   }

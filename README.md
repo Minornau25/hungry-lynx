@@ -79,7 +79,8 @@ clave `service_role` solo se utiliza en rutas de servidor.
    npm run discord:register
    ```
 
-   El script agrega `/createuser` sin eliminar otros comandos de la aplicación.
+   El script registra `/createuser` y `/deleteuser` sin eliminar otros comandos
+   de la aplicación.
    `DISCORD_GUILD_ID` y el token solo se necesitan en el entorno local para
    registrar/actualizar el comando; no se publican en Git.
 8. En Vercel, configura los IDs de roles que pueden usar el comando en
@@ -90,9 +91,20 @@ clave `service_role` solo se utiliza en rutas de servidor.
 El comando `/createuser` pide tres datos: miembro de Discord, portal
 (`employee` o `collaborator`) y username. Solo los miembros con alguno de los
 roles configurados pueden ejecutarlo. La invitación caduca en siete días y el
-bot envía el código por DM. La persona abre `/registro`, introduce exactamente
-el username asignado y el código, y elige su propia contraseña. El comando
-limita cada administrador a cinco invitaciones por hora. La antigua ruta
+bot envía por DM un embed con el logo, enlace y pasos de registro. La persona
+abre `/registro`, introduce exactamente el username asignado y el código de
+invitación (válido para un único registro), y elige su propia contraseña. El
+comando limita cada administrador a cinco invitaciones por hora.
+
+El comando `/deleteuser` pide el miembro de Discord cuya cuenta del portal se
+eliminará. Usa los mismos roles autorizados que `/createuser`, borra la cuenta
+de Supabase Auth y su perfil, y revoca las invitaciones pendientes asociadas.
+No expulsa al miembro del servidor ni modifica sus roles de Discord. También
+limita cada administrador a cinco eliminaciones por hora. Los fallos de
+`/createuser` y `/deleteuser` incluyen el motivo en el canal privado de
+auditoría.
+
+La antigua ruta
 administrativa HTTP `/api/admin/invitations` sigue disponible como alternativa
 manual protegida por `INVITATION_ADMIN_SECRET`.
 
