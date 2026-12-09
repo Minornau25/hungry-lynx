@@ -73,13 +73,42 @@ export default function AuthForm({ mode }: { mode: AuthFormMode }) {
         return;
       }
 
+      if (mode === "register") {
+        try {
+          const signInResponse = await fetch(endpoint.signin, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username: formData.get("username"),
+              password,
+            }),
+          });
+          const signInResult: unknown = await signInResponse.json().catch(() => null);
+          const signInData =
+            typeof signInResult === "object" && signInResult !== null
+              ? (signInResult as { redirectTo?: unknown })
+              : {};
+
+          if (signInResponse.ok && typeof signInData.redirectTo === "string") {
+            window.location.assign(signInData.redirectTo);
+            return;
+          }
+        } catch {
+          setCompleted(true);
+          setMessage("La cuenta se creó, pero no se pudo iniciar sesión automáticamente. Inicia sesión para continuar.");
+          return;
+        }
+
+        setCompleted(true);
+        setMessage("La cuenta se creó, pero no se pudo iniciar sesión automáticamente. Inicia sesión para continuar.");
+        return;
+      }
+
       setCompleted(true);
       setMessage(
-        mode === "register"
-          ? "Tu cuenta se ha creado. Ya puedes iniciar sesión."
-          : mode === "recover"
-            ? "Si el usuario existe, recibirá por Discord un mensaje privado con los siguientes pasos."
-            : "La contraseña se ha actualizado. Inicia sesión con la nueva contraseña.",
+        mode === "recover"
+          ? "Si el usuario existe, recibirá por Discord un mensaje privado con los siguientes pasos."
+          : "La contraseña se ha actualizado. Inicia sesión con la nueva contraseña.",
       );
     } catch {
       setMessage("No se pudo conectar con el servidor. Inténtalo de nuevo.");
@@ -92,9 +121,11 @@ export default function AuthForm({ mode }: { mode: AuthFormMode }) {
     return (
       <>
         <p className="auth-message" role="status">{message}</p>
-        <Link className="auth-back" href="/iniciar-sesion">
-          ← Ir a iniciar sesión
-        </Link>
+        {mode !== "register" && (
+          <Link className="auth-back" href="/iniciar-sesion">
+            ← Ir a iniciar sesión
+          </Link>
+        )}
       </>
     );
   }

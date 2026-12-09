@@ -12,7 +12,7 @@ export default function RegisterPage() {
         <h1 id="register-title">Crear cuenta.</h1>
         <p className="auth-intro">
           Usa el username que recibiste por DM de Discord. La invitación asigna
-          tu portal y está vinculada a tu cuenta de Discord.
+          tu portal y local, y está vinculada a tu cuenta de Discord.
         </p>
         <AuthForm mode="register" />
         <Link className="auth-back" href="/iniciar-sesion">

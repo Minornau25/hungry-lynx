@@ -1,8 +1,12 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { createHash } from "node:crypto";
 import { createSupabaseAdmin } from "@/app/lib/supabase-admin";
-import { readJson, type PortalRole } from "@/app/lib/auth";
+import { readJson } from "@/app/lib/auth";
+import {
+  CORPORATE_LOCATION_NAME,
+  isValidLocationName,
+  normalizeLocationName,
+} from "@/app/lib/locations";
 
 export const runtime = "nodejs";
 
@@ -28,6 +32,7 @@ export async function POST(request: Request) {
   const discordUserId =
     typeof body?.discordUserId === "string" ? body.discordUserId.trim() : "";
   const role = body?.role;
+  const requestedLocation = normalizeLocationName(body?.locationName);
   const expiresInDays = body?.expiresInDays ?? 7;
 
   if (
@@ -39,7 +44,20 @@ export async function POST(request: Request) {
     expiresInDays > 30
   ) {
     return NextResponse.json(
-      { error: "Indica un Discord ID válido, un rol y una duración de 1 a 30 días." },
+      { error: "Indica un Discord ID válido, un rol, un local para colaboradores y una duración de 1 a 30 días." },
+      { status: 400 },
+    );
+  }
+  const locationName = role === "employee" ? CORPORATE_LOCATION_NAME : requestedLocation;
+  if (!isValidLocationName(locationName)) {
+    return NextResponse.json(
+      { error: "El local debe tener entre 2 y 60 caracteres." },
+      { status: 400 },
+    );
+  }
+  if (role === "collaborator" && locationName.toLowerCase() === CORPORATE_LOCATION_NAME.toLowerCase()) {
+    return NextResponse.json(
+      { error: "Ese nombre está reservado para las cuentas de empleado." },
       { status: 400 },
     );
   }
@@ -47,12 +65,32 @@ export async function POST(request: Request) {
   const code = randomBytes(24).toString("base64url");
   const codeHash = createHash("sha256").update(code).digest("hex");
   const expiresAt = new Date(Date.now() + expiresInDays * 86400_000).toISOString();
-  const { error } = await createSupabaseAdmin()
+  const admin = createSupabaseAdmin();
+  const { data: location, error: locationError } = await admin
+    .from("locations")
+    .upsert(
+      {
+        name: locationName,
+        name_key: locationName.toLowerCase(),
+        is_corporate: role === "employee",
+      },
+      { onConflict: "name_key" },
+    )
+    .select("id")
+    .single();
+
+  if (locationError) {
+    console.error("[invitations] Could not create or read location:", locationError.message);
+    return NextResponse.json({ error: "No se pudo asignar el local." }, { status: 500 });
+  }
+
+  const { error } = await admin
     .from("employee_invitations")
     .insert({
       code_hash: codeHash,
       discord_user_id: discordUserId,
-      role: role as PortalRole,
+      role,
+      location_id: location.id,
       expires_at: expiresAt,
     });
 
@@ -61,5 +99,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No se pudo crear la invitación." }, { status: 500 });
   }
 
-  return NextResponse.json({ code, role, expiresAt }, { status: 201 });
+  return NextResponse.json({ code, role, locationName, expiresAt }, { status: 201 });
 }

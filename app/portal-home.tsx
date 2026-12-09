@@ -1,35 +1,257 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { createSupabaseAdmin } from "./lib/supabase-admin";
 import type { PortalRole } from "./lib/auth";
-import { getCurrentProfile } from "./lib/profile";
+import { canAccessLocation, getCurrentProfile } from "./lib/profile";
 
-export default async function PortalHome({ role }: { role: PortalRole }) {
+type PortalHomeProps = {
+  role: PortalRole;
+  selectedLocationId?: string;
+};
+
+export default async function PortalHome({
+  role,
+  selectedLocationId,
+}: PortalHomeProps) {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/iniciar-sesion");
   if (profile.role !== role) redirect("/acceso-denegado");
 
-  const portalName = role === "employee" ? "empleados" : "colaboradores";
+  const selectedLocation = profile.accessibleLocations.find(
+    (location) =>
+      selectedLocationId &&
+      canAccessLocation(profile, location.id) &&
+      location.id === selectedLocationId,
+  );
+  const showAllLocations = profile.canManageAllLocations && !selectedLocation;
+  const activeLocation = showAllLocations ? null : selectedLocation ?? profile.accessibleLocations[0];
+  const admin = createSupabaseAdmin();
+  const collaboratorCounts = new Map<string, number>();
+  let localCollaborators: { id: string; username: string }[] = [];
+
+  if (showAllLocations) {
+    const { data: collaborators, error } = await admin
+      .from("profiles")
+      .select("location_id")
+      .eq("role", "collaborator");
+
+    if (error) {
+      throw new Error(`Could not read collaborator counts: ${error.message}`);
+    }
+
+    for (const collaborator of collaborators ?? []) {
+      if (collaborator.location_id) {
+        collaboratorCounts.set(
+          collaborator.location_id,
+          (collaboratorCounts.get(collaborator.location_id) ?? 0) + 1,
+        );
+      }
+    }
+  } else if (activeLocation) {
+    const { count, error } = await admin
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "collaborator")
+      .eq("location_id", activeLocation.id);
+
+    if (error) {
+      throw new Error(`Could not read local collaborator count: ${error.message}`);
+    }
+    collaboratorCounts.set(activeLocation.id, count ?? 0);
+
+    if (profile.canManageAllLocations) {
+      const { data: collaborators, error: collaboratorsError } = await admin
+        .from("profiles")
+        .select("id, username")
+        .eq("role", "collaborator")
+        .eq("location_id", activeLocation.id)
+        .order("created_at", { ascending: false });
+
+      if (collaboratorsError) {
+        throw new Error(`Could not read local collaborators: ${collaboratorsError.message}`);
+      }
+      localCollaborators = collaborators ?? [];
+    }
+  }
+
+  const collaboratorsTotal = Array.from(collaboratorCounts.values()).reduce(
+    (total, count) => total + count,
+    0,
+  );
+  const portalLabel = role === "employee" ? "EMPLEADOS" : "COLABORADORES";
+  const locationLabel = showAllLocations
+    ? "Todos los locales"
+    : activeLocation?.name ?? "Local pendiente de asignación";
+  const scopeDescription = profile.canManageAllLocations
+    ? "Tienes acceso de directiva para supervisar los locales de colaboradores."
+    : role === "employee"
+      ? "Tu cuenta pertenece al espacio corporativo de Hungry Lynx."
+      : `Tu cuenta y la actividad de tu equipo están vinculadas a ${locationLabel}.`;
 
   return (
     <main className="portal-shell">
-      <section className="portal-card">
-        <Link className="wordmark auth-wordmark" href="/" aria-label="Hungry Lynx, inicio">
-          HUNGRY <span>LYNX</span>
-        </Link>
-        <p className="eyebrow">PORTAL PRIVADO</p>
-        <h1>Portal de {portalName}</h1>
-        <p className="auth-intro">
-          Hola, {profile.username}. Has iniciado sesión como {portalName}.
-        </p>
-        <p className="portal-placeholder">
-          Tu espacio privado está listo. Aquí se añadirán las herramientas y
-          contenidos de tu equipo.
-        </p>
+      <header className="portal-topbar">
+        <div className="portal-brand">
+          <Link className="wordmark" href="/" aria-label="Hungry Lynx, inicio">
+            HUNGRY <span>LYNX</span>
+          </Link>
+          <span className="portal-brand-label">PORTAL PRIVADO</span>
+        </div>
+        <div className="portal-user">
+          <span className="portal-user-name">{profile.username}</span>
+          <span className="portal-user-role">
+            {profile.canManageAllLocations ? "DIRECTIVA" : role === "employee" ? "EMPLEADO" : "COLABORADOR"}
+          </span>
+        </div>
         <form action="/api/auth/signout" method="post">
-          <button className="auth-submit" type="submit">CERRAR SESIÓN</button>
+          <button className="portal-signout" type="submit">Cerrar sesión</button>
         </form>
-        <Link className="auth-back" href="/">← Volver a Hungry Lynx</Link>
-      </section>
+      </header>
+
+      <div className="portal-content">
+        <section className="portal-hero">
+          <div>
+            <p className="eyebrow">PORTAL DE {portalLabel}</p>
+            <h1>
+              {showAllLocations
+                ? `Hola, ${profile.username}.`
+                : role === "employee"
+                  ? `Hola, ${profile.username}.`
+                  : `Bienvenido a ${locationLabel}.`}
+            </h1>
+            <p>{scopeDescription}</p>
+          </div>
+          <div className="portal-location-badge">
+            <span>VISTA ACTUAL</span>
+            <strong>{locationLabel}</strong>
+          </div>
+        </section>
+
+        <section className="portal-stat-grid" aria-label="Resumen del portal">
+          <article className="portal-stat-card">
+            <span>Colaboradores</span>
+            <strong>{collaboratorsTotal}</strong>
+            <small>
+              {showAllLocations ? "En todos los locales" : "Asociados a este local"}
+            </small>
+          </article>
+          <article className="portal-stat-card">
+            <span>Local asignado</span>
+            <strong className="portal-stat-name">{profile.location_name ?? "Pendiente"}</strong>
+            <small>{role === "employee" ? "Espacio corporativo" : "Acceso de colaborador"}</small>
+          </article>
+          <article className="portal-stat-card">
+            <span>Alcance</span>
+            <strong className="portal-stat-name">
+              {profile.canManageAllLocations ? "Todos los locales" : "Local propio"}
+            </strong>
+            <small>
+              {profile.canManageAllLocations ? "Acceso de directiva" : "Datos separados por local"}
+            </small>
+          </article>
+        </section>
+
+        {profile.canManageAllLocations ? (
+          <section className="portal-panel">
+            <div className="portal-panel-heading">
+              <div>
+                <p className="eyebrow">VISTA DE DIRECTIVA</p>
+                <h2>Locales de colaboradores</h2>
+                <p>Consulta el resumen de cada local sin cambiar la asignación de tu cuenta.</p>
+              </div>
+              {selectedLocation && (
+                <Link className="portal-all-locations" href="/empleados">
+                  Ver todos los locales
+                </Link>
+              )}
+            </div>
+            <div className="portal-location-grid">
+              {profile.accessibleLocations.map((location) => (
+                <Link
+                  className={`portal-location-card${location.id === selectedLocation?.id ? " is-active" : ""}`}
+                  href={`/empleados?local=${encodeURIComponent(location.id)}`}
+                  key={location.id}
+                >
+                  <span className="portal-location-card-label">LOCAL</span>
+                  <strong>{location.name}</strong>
+                  <span className="portal-location-card-count">
+                    {collaboratorCounts.get(location.id) ?? 0} colaboradores
+                  </span>
+                  <span className="portal-location-card-link">Abrir resumen <span aria-hidden="true">→</span></span>
+                </Link>
+              ))}
+            </div>
+            {selectedLocation && (
+              <div className="portal-team-list">
+                <div className="portal-team-heading">
+                  <div>
+                    <p className="eyebrow">EQUIPO DEL LOCAL</p>
+                    <h3>Colaboradores de {selectedLocation.name}</h3>
+                  </div>
+                  <span>{collaboratorCounts.get(selectedLocation.id) ?? 0} cuentas</span>
+                </div>
+                {localCollaborators.length > 0 ? (
+                  <div className="portal-table-scroll">
+                    <table className="portal-team-table">
+                      <thead>
+                        <tr>
+                          <th>Usuario</th>
+                          <th>Acceso</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {localCollaborators.map((collaborator) => (
+                          <tr key={collaborator.id}>
+                            <td>{collaborator.username}</td>
+                            <td><span className="portal-member-status">Activo</span></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="portal-empty-state">Todavía no hay cuentas de colaboradores en este local.</p>
+                )}
+              </div>
+            )}
+          </section>
+        ) : (
+          <section className="portal-panel">
+            <div className="portal-panel-heading">
+              <div>
+                <p className="eyebrow">{role === "employee" ? "ESPACIO CORPORATIVO" : "TU ESPACIO"}</p>
+                <h2>{activeLocation?.name ?? "Local pendiente de asignación"}</h2>
+                <p>
+                  {activeLocation
+                    ? "La información y las operaciones del portal se mantienen asociadas a este local."
+                    : "Pide a la directiva una invitación con un local asignado para acceder al espacio de trabajo."}
+                </p>
+              </div>
+              <span className="portal-scope-badge">
+                {profile.location_id ? "ACCESO ACTIVO" : "SIN LOCAL"}
+              </span>
+            </div>
+            {activeLocation && (
+              <div className="portal-local-summary">
+                <div>
+                  <span>CUENTAS DE COLABORADOR</span>
+                  <strong>{collaboratorCounts.get(activeLocation.id) ?? 0}</strong>
+                </div>
+                <p>
+                  {role === "collaborator"
+                    ? "Tu acceso está limitado a este local. Los datos de otros locales permanecen separados."
+                    : "Las cuentas de empleado no pueden cambiar el local asignado."}
+                </p>
+              </div>
+            )}
+          </section>
+        )}
+
+        <footer className="portal-footer">
+          <span>Hungry Lynx · Espacio de trabajo privado</span>
+          <Link href="/">Volver a la web principal <span aria-hidden="true">↗</span></Link>
+        </footer>
+      </div>
     </main>
   );
 }

@@ -61,6 +61,14 @@ const command = {
       min_length: 3,
       max_length: 24,
     },
+    {
+      name: "local",
+      description: "Local del colaborador; se sugiere uno existente o puedes crear uno",
+      type: 3,
+      required: false,
+      autocomplete: true,
+      max_length: 60,
+    },
   ],
 };
 

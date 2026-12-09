@@ -6,6 +6,11 @@ import {
   normalizeUsername,
   type PortalRole,
 } from "@/app/lib/auth";
+import {
+  CORPORATE_LOCATION_NAME,
+  isValidLocationName,
+  normalizeLocationName,
+} from "@/app/lib/locations";
 import { createSupabaseAdmin } from "@/app/lib/supabase-admin";
 import { recordDiscordAudit, sendDiscordDM } from "@/app/lib/discord";
 import { consumeRateLimit } from "@/app/lib/rate-limit";
@@ -83,6 +88,79 @@ function ephemeralResponse(content: string) {
   });
 }
 
+function autocompleteResponse(choices: { name: string; value: string }[]) {
+  return NextResponse.json({ type: 8, data: { choices } });
+}
+
+function getMemberRoleIds(interaction: JsonRecord) {
+  const member = isRecord(interaction.member) ? interaction.member : null;
+  return Array.isArray(member?.roles)
+    ? member.roles.filter((role): role is string => typeof role === "string")
+    : [];
+}
+
+function hasCommandAccess(interaction: JsonRecord) {
+  const allowedRoleIds = (process.env.DISCORD_CREATEUSER_ROLE_IDS ?? "")
+    .split(",")
+    .map((roleId) => roleId.trim())
+    .filter(Boolean);
+
+  return (
+    allowedRoleIds.length > 0 &&
+    getMemberRoleIds(interaction).some((roleId) => allowedRoleIds.includes(roleId))
+  );
+}
+
+async function locationAutocomplete(
+  interaction: JsonRecord,
+  data: JsonRecord,
+) {
+  const options = Array.isArray(data.options)
+    ? data.options
+    : [];
+  const focused = options.find((option) => isRecord(option) && option.focused === true);
+  if (!isRecord(focused) || focused.name !== "local") {
+    return autocompleteResponse([]);
+  }
+
+  const query = normalizeLocationName(focused.value);
+  const selectedRole = getString(getOption(options, "portal"));
+  if (selectedRole === "employee") {
+    return autocompleteResponse([
+      { name: `${CORPORATE_LOCATION_NAME} · empleados`, value: CORPORATE_LOCATION_NAME },
+    ]);
+  }
+
+  const { data: locations, error } = await createSupabaseAdmin()
+    .from("locations")
+    .select("name")
+    .eq("is_corporate", false)
+    .order("name")
+    .limit(100);
+
+  if (error) {
+    console.error("[discord-createuser] Location autocomplete failed:", error.message);
+    return autocompleteResponse([]);
+  }
+
+  const matchingLocations = (locations ?? []).filter((location) =>
+    location.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
+  );
+  const choices = matchingLocations
+    .slice(0, 24)
+    .map((location) => ({ name: location.name, value: location.name }));
+  const locationAlreadyExists = (locations ?? []).some(
+    (location) =>
+      location.name.toLocaleLowerCase() === query.toLocaleLowerCase(),
+  );
+
+  if (isValidLocationName(query) && !locationAlreadyExists) {
+    choices.push({ name: `＋ Crear local: ${query}`, value: query });
+  }
+
+  return autocompleteResponse(choices.slice(0, 25));
+}
+
 async function sendInteractionFollowup(
   applicationId: string,
   interactionToken: string,
@@ -108,6 +186,7 @@ async function createInvitationAndSendDM(input: {
   discordUserId: string;
   username: string;
   role: PortalRole;
+  locationName: string;
 }) {
   const code = randomBytes(24).toString("base64url");
   const codeHash = createHash("sha256").update(code).digest("hex");
@@ -122,6 +201,7 @@ async function createInvitationAndSendDM(input: {
       p_role: input.role,
       p_username: input.username,
       p_expires_at: expiresAt,
+      p_location_name: input.locationName,
     },
   );
 
@@ -156,7 +236,7 @@ async function createInvitationAndSendDM(input: {
           {
             title: "Invitación al portal Hungry Lynx",
             description:
-              `Ya puedes crear tu cuenta de **${portalLabel}**.\n\n` +
+              `Ya puedes crear tu cuenta de **${portalLabel}** en **${input.locationName}**.\n\n` +
               `1. Abre [la página de registro](${registrationUrl}).\n` +
               `2. Escribe el nombre de usuario y el código de invitación de este mensaje.\n` +
               "3. Crea una contraseña de al menos 12 caracteres.\n\n" +
@@ -166,6 +246,7 @@ async function createInvitationAndSendDM(input: {
             thumbnail: { url: new URL(logo.src, siteUrl).toString() },
             fields: [
               { name: "Portal", value: portalLabel, inline: true },
+              { name: "Local", value: input.locationName, inline: true },
               { name: "Nombre de usuario", value: `\`${input.username}\``, inline: true },
               { name: "Código de invitación", value: `\`${code}\`` },
             ],
@@ -280,7 +361,10 @@ export async function POST(request: Request) {
   if (interaction.type === 1) {
     return NextResponse.json({ type: 1 });
   }
-  if (interaction.type !== 2 || !isRecord(interaction.data)) {
+  if (
+    (interaction.type !== 2 && interaction.type !== 4) ||
+    !isRecord(interaction.data)
+  ) {
     return ephemeralResponse("Interacción no compatible.");
   }
 
@@ -289,6 +373,14 @@ export async function POST(request: Request) {
   if (!applicationId || expectedApplicationId !== applicationId) {
     return NextResponse.json({ error: "Discord application mismatch." }, { status: 401 });
   }
+
+  if (interaction.type === 4) {
+    if (interaction.data.name !== "createuser" || !hasCommandAccess(interaction)) {
+      return autocompleteResponse([]);
+    }
+    return locationAutocomplete(interaction, interaction.data);
+  }
+
   const commandName = interaction.data.name;
   if (commandName !== "createuser" && commandName !== "deleteuser") {
     return ephemeralResponse("Comando no reconocido.");
@@ -298,19 +390,12 @@ export async function POST(request: Request) {
   const memberUser = member && isRecord(member.user) ? member.user : null;
   const requesterId = getString(memberUser?.id);
   const guildId = getString(interaction.guild_id);
-  const roles = Array.isArray(member?.roles)
-    ? member.roles.filter((role): role is string => typeof role === "string")
-    : [];
-  const allowedRoleIds = (process.env.DISCORD_CREATEUSER_ROLE_IDS ?? "")
-    .split(",")
-    .map((roleId) => roleId.trim())
-    .filter(Boolean);
 
-  if (!guildId || !requesterId || allowedRoleIds.length === 0) {
+  if (!guildId || !requesterId || !process.env.DISCORD_CREATEUSER_ROLE_IDS) {
     console.error("[discord-createuser] Guild or allowed role configuration is missing.");
     return ephemeralResponse("El comando no está configurado en este servidor.");
   }
-  if (!roles.some((roleId) => allowedRoleIds.includes(roleId))) {
+  if (!hasCommandAccess(interaction)) {
     return ephemeralResponse("No tienes el rol de Discord necesario para usar este comando.");
   }
 
@@ -319,6 +404,10 @@ export async function POST(request: Request) {
   const selectedRole = getString(getOption(options, "portal"));
   const portalRole = isPortalRole(selectedRole) ? selectedRole : null;
   const username = normalizeUsername(getOption(options, "username"));
+  const requestedLocation = normalizeLocationName(getOption(options, "local"));
+  const locationName = portalRole === "employee"
+    ? CORPORATE_LOCATION_NAME
+    : requestedLocation;
 
   if (!/^\d{17,20}$/.test(discordUserId)) {
     return ephemeralResponse("Selecciona un miembro de Discord válido.");
@@ -326,6 +415,13 @@ export async function POST(request: Request) {
   if (commandName === "createuser" &&
       (portalRole === null || !isValidUsername(username))) {
     return ephemeralResponse("Revisa el portal y el username. El username debe tener 3–24 caracteres y usar letras, números, punto, guion o guion bajo.");
+  }
+  if (
+    commandName === "createuser" &&
+    portalRole === "collaborator" &&
+    !isValidLocationName(locationName)
+  ) {
+    return ephemeralResponse("Selecciona o escribe el local del colaborador (2–60 caracteres).");
   }
   if (discordUserId === requesterId) {
     return ephemeralResponse("No puedes usar este comando sobre tu propia cuenta.");
@@ -377,11 +473,16 @@ export async function POST(request: Request) {
       if (portalRole === null) {
         throw new Error("El portal seleccionado no es válido.");
       }
-      await createInvitationAndSendDM({ discordUserId, username, role: portalRole });
+      await createInvitationAndSendDM({
+        discordUserId,
+        username,
+        role: portalRole,
+        locationName,
+      });
       await recordDiscordAudit(
-        `📝 Invitación creada desde Discord · username: ${username} · rol: ${portalRole} · usuario invitado: ${discordUserId} · solicitante: ${requesterId}`,
+        `📝 Invitación creada desde Discord · username: ${username} · rol: ${portalRole} · local: ${locationName} · usuario invitado: ${discordUserId} · solicitante: ${requesterId}`,
       );
-      responseMessage = `Invitación creada para <@${discordUserId}> con el username \`${username}\`. Le he enviado el código por DM.`;
+      responseMessage = `Invitación creada para <@${discordUserId}> con el username \`${username}\` en el local **${locationName}**. Le he enviado el código por DM.`;
     } else {
       const result = await deletePortalUser(discordUserId);
       if (result.profile) {
@@ -403,7 +504,7 @@ export async function POST(request: Request) {
       ? error.message
       : `Error inesperado al ejecutar /${commandName}.`;
     await recordDiscordAudit(
-      `❌ Falló /${commandName} · ${commandName === "createuser" ? `username: ${username} · rol: ${selectedRole} · ` : ""}usuario: ${discordUserId} · solicitante: ${requesterId} · motivo: ${getAuditErrorReason(error)}`,
+      `❌ Falló /${commandName} · ${commandName === "createuser" ? `username: ${username} · rol: ${selectedRole} · local: ${locationName} · ` : ""}usuario: ${discordUserId} · solicitante: ${requesterId} · motivo: ${getAuditErrorReason(error)}`,
     );
     responseMessage = message;
   }
