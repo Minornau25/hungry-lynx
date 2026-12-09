@@ -27,9 +27,13 @@ clave `service_role` solo se utiliza en rutas de servidor.
    [`20261208060000_discord_createuser.sql`](./supabase/migrations/20261208060000_discord_createuser.sql)
    y
    [`20261209000000_location_scoped_portals.sql`](./supabase/migrations/20261209000000_location_scoped_portals.sql)
+   y
+   [`20261210000000_employee_portal_workspace.sql`](./supabase/migrations/20261210000000_employee_portal_workspace.sql)
    desde el SQL Editor. La segunda añade el username asignado por `/createuser`;
    la tercera crea los locales, fija a los empleados en `Hungry Lynx` y guarda
-   el local asignado a cada colaborador en su invitación y perfil.
+   el local asignado a cada colaborador en su invitación y perfil. La cuarta
+   añade el nombre completo y las tablas protegidas de anuncios, sugerencias,
+   consumos, compradores de rascas y fichajes.
    Las invitaciones antiguas para colaboradores, creadas antes de asignarles un
    local, deben volver a emitirse.
 2. En **Authentication → URL Configuration**, configura el dominio web como
@@ -97,13 +101,15 @@ clave `service_role` solo se utiliza en rutas de servidor.
    no el nombre visible del rol.
 
 El comando `/createuser` pide miembro de Discord, portal (`employee` o
-`collaborator`) y username. Para colaboradores permite elegir un local
+`collaborator`), nombre completo y username. Para colaboradores permite elegir un local
 existente mediante sugerencias o escribir uno nuevo; los empleados se asignan
 automáticamente al local corporativo `Hungry Lynx`. Solo los miembros con
 alguno de los roles autorizados pueden ejecutar el comando. La invitación
 caduca en siete días y el bot envía por DM un embed con el local, logo, enlace
 y pasos de registro. Tras crear su cuenta, la persona inicia sesión
 automáticamente y llega a su portal.
+Después de aplicar la migración nueva, vuelve a registrar los comandos con
+`npm run discord:register` para que Discord solicite el nombre completo.
 
 El portal de colaboradores muestra únicamente el local asociado a la cuenta.
 Por ahora, todos los colaboradores tienen los mismos permisos dentro de su
@@ -116,6 +122,17 @@ cuenta. Las consultas y operaciones por local deben usar el `location_id` del
 perfil; la función `user_can_access_location` sirve como base para las
 políticas RLS de futuras tablas con datos de local.
 
+El portal de empleados incluye anuncios privados (publicación solo de
+directiva), sugerencias anónimas visibles a directiva, calculadora basada en
+el catálogo público, convenios, registro alfabético de compradores de rascas
+(máximo 10 por comprador y día), fichajes con consulta por fechas y ranking
+semanal de lunes a domingo en hora de Madrid. Cada empleado puede anotar sus
+consumos de nevera: un 3x3 diario es gratis y cada 3x3 adicional cuesta $230.
+La directiva puede revisar los cierres semanales y marcar cuentas como pagadas.
+Los documentos de normativa, la guía de empleados, la guía de cocina y los
+beneficios de los convenios aparecen pendientes hasta que se faciliten sus
+contenidos oficiales; no se han inventado reglas ni descuentos.
+
 El comando `/deleteuser` pide el miembro de Discord cuya cuenta del portal se
 eliminará. Usa los mismos roles autorizados que `/createuser`, borra la cuenta
 de Supabase Auth y su perfil, y revoca las invitaciones pendientes asociadas.
@@ -127,8 +144,8 @@ auditoría.
 La antigua ruta
 administrativa HTTP `/api/admin/invitations` sigue disponible como alternativa
 manual protegida por `INVITATION_ADMIN_SECRET`; para colaboradores requiere
-`locationName`, mientras que los empleados se asignan automáticamente a
-`Hungry Lynx`.
+`locationName` y ahora requiere `displayName`; los empleados se asignan
+automáticamente a `Hungry Lynx`.
 
 Los registros, inicios de sesión, solicitudes/restablecimientos de contraseña
 y fallos de entrega se guardan en la tabla privada `auth_audit_events` y se
@@ -150,6 +167,7 @@ de monorepo. Los cambios enviados a la rama configurada en Vercel iniciarán
 despliegues automáticos.
 
 El portal de empleados está en `/empleados` y el de colaboradores en
-`/colaboradores`; middleware valida la sesión y el rol en cada ruta. El
-contenido de ambos portales es inicialmente un espacio privado vacío para
-incorporar las herramientas del equipo.
+`/colaboradores`; middleware valida la sesión y el rol en cada ruta. Los
+módulos de empleados están disponibles solo para cuentas con rol `employee`;
+las tablas operativas mantienen RLS y se consultan desde rutas de servidor
+autenticadas.

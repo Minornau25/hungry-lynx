@@ -185,6 +185,7 @@ async function sendInteractionFollowup(
 async function createInvitationAndSendDM(input: {
   discordUserId: string;
   username: string;
+  displayName: string;
   role: PortalRole;
   locationName: string;
 }) {
@@ -194,7 +195,7 @@ async function createInvitationAndSendDM(input: {
   const admin = createSupabaseAdmin();
 
   const { data: invitationCreated, error } = await admin.rpc(
-    "create_employee_invitation",
+    "create_employee_invitation_with_name",
     {
       p_code_hash: codeHash,
       p_discord_user_id: input.discordUserId,
@@ -202,6 +203,7 @@ async function createInvitationAndSendDM(input: {
       p_username: input.username,
       p_expires_at: expiresAt,
       p_location_name: input.locationName,
+      p_display_name: input.displayName,
     },
   );
 
@@ -247,6 +249,7 @@ async function createInvitationAndSendDM(input: {
             fields: [
               { name: "Portal", value: portalLabel, inline: true },
               { name: "Local", value: input.locationName, inline: true },
+              { name: "Nombre completo", value: input.displayName, inline: true },
               { name: "Nombre de usuario", value: `\`${input.username}\``, inline: true },
               { name: "Código de invitación", value: `\`${code}\`` },
             ],
@@ -404,6 +407,9 @@ export async function POST(request: Request) {
   const selectedRole = getString(getOption(options, "portal"));
   const portalRole = isPortalRole(selectedRole) ? selectedRole : null;
   const username = normalizeUsername(getOption(options, "username"));
+  const displayName = getString(getOption(options, "nombre"))
+    .trim()
+    .replace(/\s+/g, " ");
   const requestedLocation = normalizeLocationName(getOption(options, "local"));
   const locationName = portalRole === "employee"
     ? CORPORATE_LOCATION_NAME
@@ -415,6 +421,12 @@ export async function POST(request: Request) {
   if (commandName === "createuser" &&
       (portalRole === null || !isValidUsername(username))) {
     return ephemeralResponse("Revisa el portal y el username. El username debe tener 3–24 caracteres y usar letras, números, punto, guion o guion bajo.");
+  }
+  if (
+    commandName === "createuser" &&
+    (displayName.length < 2 || displayName.length > 80 || /[\u0000-\u001f\u007f]/.test(displayName))
+  ) {
+    return ephemeralResponse("Indica el nombre completo del usuario (2–80 caracteres).");
   }
   if (
     commandName === "createuser" &&
@@ -476,6 +488,7 @@ export async function POST(request: Request) {
       await createInvitationAndSendDM({
         discordUserId,
         username,
+        displayName,
         role: portalRole,
         locationName,
       });

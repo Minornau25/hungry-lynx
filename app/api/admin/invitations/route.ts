@@ -32,19 +32,25 @@ export async function POST(request: Request) {
   const discordUserId =
     typeof body?.discordUserId === "string" ? body.discordUserId.trim() : "";
   const role = body?.role;
+  const displayName = typeof body?.displayName === "string"
+    ? body.displayName.trim().replace(/\s+/g, " ")
+    : "";
   const requestedLocation = normalizeLocationName(body?.locationName);
   const expiresInDays = body?.expiresInDays ?? 7;
 
   if (
     !/^\d{17,20}$/.test(discordUserId) ||
     (role !== "employee" && role !== "collaborator") ||
+    displayName.length < 2 ||
+    displayName.length > 80 ||
+    /[\u0000-\u001f\u007f]/.test(displayName) ||
     typeof expiresInDays !== "number" ||
     !Number.isInteger(expiresInDays) ||
     expiresInDays < 1 ||
     expiresInDays > 30
   ) {
     return NextResponse.json(
-      { error: "Indica un Discord ID válido, un rol, un local para colaboradores y una duración de 1 a 30 días." },
+      { error: "Indica un Discord ID válido, rol, nombre completo, local para colaboradores y duración de 1 a 30 días." },
       { status: 400 },
     );
   }
@@ -90,6 +96,7 @@ export async function POST(request: Request) {
       code_hash: codeHash,
       discord_user_id: discordUserId,
       role,
+      display_name: displayName,
       location_id: location.id,
       expires_at: expiresAt,
     });

@@ -10,6 +10,7 @@ export type PortalLocation = {
 export type UserProfile = {
   id: string;
   username: string;
+  display_name: string | null;
   role: PortalRole;
   discord_user_id: string;
   location_id: string | null;
@@ -85,7 +86,7 @@ export async function getCurrentProfile(): Promise<UserProfile | null> {
 
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, username, role, discord_user_id, location_id")
+    .select("id, username, display_name, role, discord_user_id, location_id")
     .eq("id", user.id)
     .single();
 
@@ -130,6 +131,7 @@ export async function getCurrentProfile(): Promise<UserProfile | null> {
   return {
     id: data.id,
     username: data.username,
+    display_name: data.display_name,
     role: data.role,
     discord_user_id: data.discord_user_id,
     location_id: data.location_id,

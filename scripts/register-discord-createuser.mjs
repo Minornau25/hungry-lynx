@@ -54,6 +54,14 @@ const command = {
       ],
     },
     {
+      name: "nombre",
+      description: "Nombre completo que aparecerá en el portal",
+      type: 3,
+      required: true,
+      min_length: 2,
+      max_length: 80,
+    },
+    {
       name: "username",
       description: "Nombre de usuario que utilizará en la web",
       type: 3,

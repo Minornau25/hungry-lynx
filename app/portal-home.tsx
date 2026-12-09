@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseAdmin } from "./lib/supabase-admin";
 import type { PortalRole } from "./lib/auth";
 import { canAccessLocation, getCurrentProfile } from "./lib/profile";
+import EmployeeWorkspace from "./employee-workspace";
 
 type PortalHomeProps = {
   role: PortalRole;
@@ -98,7 +99,7 @@ export default async function PortalHome({
           <span className="portal-brand-label">PORTAL PRIVADO</span>
         </div>
         <div className="portal-user">
-          <span className="portal-user-name">{profile.username}</span>
+          <span className="portal-user-name">{profile.display_name ?? profile.username}</span>
           <span className="portal-user-role">
             {profile.canManageAllLocations ? "DIRECTIVA" : role === "employee" ? "EMPLEADO" : "COLABORADOR"}
           </span>
@@ -114,9 +115,9 @@ export default async function PortalHome({
             <p className="eyebrow">PORTAL DE {portalLabel}</p>
             <h1>
               {showAllLocations
-                ? `Hola, ${profile.username}.`
+                ? `Hola, ${profile.display_name ?? profile.username}.`
                 : role === "employee"
-                  ? `Hola, ${profile.username}.`
+                  ? `Hola, ${profile.display_name ?? profile.username}.`
                   : `Bienvenido a ${locationLabel}.`}
             </h1>
             <p>{scopeDescription}</p>
@@ -126,6 +127,8 @@ export default async function PortalHome({
             <strong>{locationLabel}</strong>
           </div>
         </section>
+
+        {role === "employee" && <EmployeeWorkspace />}
 
         <section className="portal-stat-grid" aria-label="Resumen del portal">
           <article className="portal-stat-card">

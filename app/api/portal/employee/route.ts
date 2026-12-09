@@ -1,0 +1,432 @@
+import { NextResponse } from "next/server";
+import { createSupabaseAdmin } from "@/app/lib/supabase-admin";
+import { getCurrentProfile } from "@/app/lib/profile";
+import {
+  addCalendarDays,
+  getMadridDate,
+  getMadridDateStart,
+  getMadridWeekStart,
+  isCalendarDate,
+} from "@/app/lib/employee-portal";
+import { readJson } from "@/app/lib/auth";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function errorResponse(message: string, status = 400) {
+  return NextResponse.json({ error: message }, { status });
+}
+
+async function getEmployeeProfile() {
+  const profile = await getCurrentProfile();
+  if (!profile) return { response: errorResponse("Inicia sesión para acceder al portal.", 401) };
+  if (profile.role !== "employee" || !profile.location_id) {
+    return { response: errorResponse("Este módulo solo está disponible para empleados con local asignado.", 403) };
+  }
+  return { profile };
+}
+
+export async function GET(request: Request) {
+  try {
+    const auth = await getEmployeeProfile();
+    if (auth.response) return auth.response;
+
+    const { profile } = auth;
+    const admin = createSupabaseAdmin();
+    const today = getMadridDate();
+    const weekStart = getMadridWeekStart(today);
+    const weekEnd = addCalendarDays(weekStart, 7);
+    const url = new URL(request.url);
+    const from = url.searchParams.get("from") ?? weekStart;
+    const to = url.searchParams.get("to") ?? today;
+    const fridgeWeekStart = url.searchParams.get("fridgeWeek") ?? weekStart;
+
+    if (!isCalendarDate(from) || !isCalendarDate(to) || from > to) {
+      return errorResponse("El intervalo de fechas no es válido.");
+    }
+    if (
+      !isCalendarDate(fridgeWeekStart) ||
+      getMadridWeekStart(fridgeWeekStart) !== fridgeWeekStart ||
+      fridgeWeekStart > weekStart ||
+      fridgeWeekStart < addCalendarDays(weekStart, -28)
+    ) {
+      return errorResponse("La semana de consumo seleccionada no es válida.");
+    }
+
+    const filterStart = getMadridDateStart(from);
+    const filterEnd = getMadridDateStart(addCalendarDays(to, 1));
+    const fridgeWeekEnd = addCalendarDays(fridgeWeekStart, 7);
+    const [
+      announcementsResult,
+      buyersResult,
+      ownPunchesResult,
+      openPunchResult,
+      rankingResult,
+      employeesResult,
+      fridgeResult,
+      settlementsResult,
+      suggestionsResult,
+    ] = await Promise.all([
+      admin
+        .from("employee_announcements")
+        .select("id, title, body, created_at")
+        .eq("location_id", profile.location_id)
+        .order("created_at", { ascending: false })
+        .limit(30),
+      admin
+        .from("rasca_daily_buyers")
+        .select("id, buyer_name, tickets")
+        .eq("location_id", profile.location_id)
+        .eq("buyer_date", today)
+        .order("buyer_name_key"),
+      admin
+        .from("employee_time_entries")
+        .select("id, clock_in, clock_out")
+        .eq("employee_id", profile.id)
+        .eq("location_id", profile.location_id)
+        .gte("clock_in", filterStart)
+        .lt("clock_in", filterEnd)
+        .order("clock_in", { ascending: false })
+        .limit(1000),
+      admin
+        .from("employee_time_entries")
+        .select("id, clock_in")
+        .eq("employee_id", profile.id)
+        .eq("location_id", profile.location_id)
+        .is("clock_out", null)
+        .maybeSingle(),
+      admin.rpc("employee_weekly_hours", { p_location_id: profile.location_id }),
+      admin
+        .from("profiles")
+        .select("id, username, display_name")
+        .eq("role", "employee")
+        .eq("location_id", profile.location_id)
+        .order("display_name", { ascending: true }),
+      admin
+        .from("employee_fridge_consumptions")
+        .select("id, employee_id, consumed_on, consumed_at")
+        .eq("location_id", profile.location_id)
+        .gte("consumed_on", fridgeWeekStart)
+        .lt("consumed_on", fridgeWeekEnd)
+        .order("consumed_at", { ascending: false }),
+      admin
+        .from("employee_fridge_settlements")
+        .select("employee_id, paid_at")
+        .eq("location_id", profile.location_id)
+        .eq("week_start", fridgeWeekStart),
+      profile.canManageAllLocations
+        ? admin
+          .from("employee_suggestions")
+          .select("id, body, created_at")
+          .eq("location_id", profile.location_id)
+          .order("created_at", { ascending: false })
+          .limit(100)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+
+    const results = [
+      announcementsResult,
+      buyersResult,
+      ownPunchesResult,
+      openPunchResult,
+      rankingResult,
+      employeesResult,
+      fridgeResult,
+      settlementsResult,
+      suggestionsResult,
+    ];
+    const failedResult = results.find((result) => result.error);
+    if (failedResult?.error) {
+      console.error("[employee-portal] Could not load portal data:", failedResult.error.message);
+      return errorResponse("No se pudieron cargar los datos del portal.", 503);
+    }
+
+    const employees = employeesResult.data ?? [];
+    const employeeById = new Map(
+      employees.map((employee) => [
+        employee.id,
+        employee.display_name?.trim() || employee.username,
+      ]),
+    );
+    const rankingSeconds = new Map<string, number>(
+      (rankingResult.data ?? []).map((entry: { employee_id: string; total_seconds: string | number }) => [
+        entry.employee_id,
+        Number(entry.total_seconds),
+      ]),
+    );
+    const ranking = employees
+      .map((employee) => ({
+        employeeId: employee.id,
+        name: employee.display_name?.trim() || employee.username,
+        seconds: rankingSeconds.get(employee.id) ?? 0,
+      }))
+      .filter((employee) => employee.seconds > 0)
+      .sort((left, right) => right.seconds - left.seconds || left.name.localeCompare(right.name, "es"));
+
+    const fridgeRows = fridgeResult.data ?? [];
+    const dailyCounts = new Map<string, number>();
+    for (const row of fridgeRows) {
+      const key = `${row.employee_id}:${row.consumed_on}`;
+      dailyCounts.set(key, (dailyCounts.get(key) ?? 0) + 1);
+    }
+    const fridgeTotals = new Map<string, { count: number; due: number }>();
+    for (const row of fridgeRows) {
+      const current = fridgeTotals.get(row.employee_id) ?? { count: 0, due: 0 };
+      current.count += 1;
+      fridgeTotals.set(row.employee_id, current);
+    }
+    for (const [key, count] of dailyCounts) {
+      const employeeId = key.slice(0, key.lastIndexOf(":"));
+      const current = fridgeTotals.get(employeeId);
+      if (current) current.due += Math.max(0, count - 1) * 230;
+    }
+
+    const settlementByEmployee = new Map(
+      (settlementsResult.data ?? []).map((settlement) => [
+        settlement.employee_id,
+        settlement.paid_at,
+      ]),
+    );
+    const fridgeSummary = Array.from(fridgeTotals.entries())
+      .map(([employeeId, total]) => ({
+        employeeId,
+        name: employeeById.get(employeeId) ?? "Empleado",
+        count: total.count,
+        due: Math.round(total.due * 100) / 100,
+        paidAt: settlementByEmployee.get(employeeId) ?? null,
+      }))
+      .sort((left, right) => left.name.localeCompare(right.name, "es"));
+    const ownFridgeRows = fridgeRows
+      .filter((row) => row.employee_id === profile.id)
+      .map((row) => ({
+        id: row.id,
+        consumedOn: row.consumed_on,
+        consumedAt: row.consumed_at,
+      }));
+
+    return NextResponse.json({
+      today,
+      weekStart,
+      weekEnd: addCalendarDays(weekEnd, -1),
+      employeeName: profile.display_name?.trim() || profile.username,
+      canManageAllLocations: profile.canManageAllLocations,
+      announcements: announcementsResult.data ?? [],
+      buyers: buyersResult.data ?? [],
+      punches: ownPunchesResult.data ?? [],
+      openPunch: openPunchResult.data ?? null,
+      ranking,
+      fridge: {
+        weekStart: fridgeWeekStart,
+        weekEnd: addCalendarDays(fridgeWeekEnd, -1),
+        mine: ownFridgeRows,
+        mineDue: fridgeSummary.find((row) => row.employeeId === profile.id)?.due ?? 0,
+        minePaidAt: settlementByEmployee.get(profile.id) ?? null,
+        summary: profile.canManageAllLocations ? fridgeSummary : [],
+      },
+      suggestions: suggestionsResult.data ?? [],
+    });
+  } catch (error) {
+    console.error(
+      "[employee-portal] Request failed:",
+      error instanceof Error ? error.message : "Unknown employee portal error",
+    );
+    return errorResponse("No se pudo completar la solicitud del portal.", 500);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const auth = await getEmployeeProfile();
+    if (auth.response) return auth.response;
+
+    const { profile } = auth;
+    const body = await readJson(request);
+    if (!body || typeof body.action !== "string") {
+      return errorResponse("La solicitud no tiene una acción válida.");
+    }
+
+    const admin = createSupabaseAdmin();
+    if (body.action === "clock-in") {
+      const { error } = await admin.from("employee_time_entries").insert({
+        employee_id: profile.id,
+        location_id: profile.location_id,
+      });
+      if (error) {
+        if (error.code === "23505") return errorResponse("Ya tienes un fichaje abierto.", 409);
+        console.error("[employee-portal] Clock-in failed:", error.message);
+        return errorResponse("No se pudo iniciar el fichaje.", 503);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.action === "clock-out") {
+      const { data: openEntry, error: readError } = await admin
+        .from("employee_time_entries")
+        .select("id")
+        .eq("employee_id", profile.id)
+        .eq("location_id", profile.location_id)
+        .is("clock_out", null)
+        .maybeSingle();
+      if (readError) {
+        console.error("[employee-portal] Open punch lookup failed:", readError.message);
+        return errorResponse("No se pudo consultar el fichaje abierto.", 503);
+      }
+      if (!openEntry) return errorResponse("No tienes ningún fichaje abierto.", 409);
+
+      const { data: closedEntry, error } = await admin
+        .from("employee_time_entries")
+        .update({ clock_out: new Date().toISOString() })
+        .eq("id", openEntry.id)
+        .eq("employee_id", profile.id)
+        .is("clock_out", null)
+        .select("id")
+        .maybeSingle();
+      if (error) {
+        console.error("[employee-portal] Clock-out failed:", error.message);
+        return errorResponse("No se pudo cerrar el fichaje.", 503);
+      }
+      if (!closedEntry) return errorResponse("El fichaje ya se había cerrado.", 409);
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.action === "fridge") {
+      const { data, error } = await admin.rpc("record_employee_fridge_consumption", {
+        p_employee_id: profile.id,
+        p_location_id: profile.location_id,
+      });
+      if (error) {
+        console.error("[employee-portal] Fridge consumption failed:", error.message);
+        return errorResponse("No se pudo anotar el consumo.", 503);
+      }
+      return NextResponse.json({ ok: true, dayCount: data });
+    }
+
+    if (body.action === "rasca") {
+      const buyerName = typeof body.buyerName === "string"
+        ? body.buyerName.normalize("NFC").trim().replace(/\s+/g, " ")
+        : "";
+      if (buyerName.length < 2 || buyerName.length > 100) {
+        return errorResponse("El nombre debe tener entre 2 y 100 caracteres.");
+      }
+      const { data, error } = await admin.rpc("record_rasca_buyer", {
+        p_employee_id: profile.id,
+        p_location_id: profile.location_id,
+        p_buyer_name: buyerName,
+      });
+      if (error) {
+        const status = error.message.includes("maximum of 10") ? 409 : 503;
+        if (status === 503) {
+          console.error("[employee-portal] Rasca buyer recording failed:", error.message);
+        }
+        return errorResponse(
+          status === 409
+            ? "Esa persona ya ha alcanzado el máximo de 10 rascas de hoy."
+            : "No se pudo registrar la compra.",
+          status,
+        );
+      }
+      return NextResponse.json({ ok: true, buyer: Array.isArray(data) ? data[0] : data });
+    }
+
+    if (body.action === "suggestion") {
+      const suggestion = typeof body.body === "string" ? body.body.trim() : "";
+      if (suggestion.length < 10 || suggestion.length > 3000) {
+        return errorResponse("La sugerencia debe tener entre 10 y 3000 caracteres.");
+      }
+      const { error } = await admin.from("employee_suggestions").insert({
+        location_id: profile.location_id,
+        body: suggestion,
+      });
+      if (error) {
+        console.error("[employee-portal] Anonymous suggestion failed:", error.message);
+        return errorResponse("No se pudo enviar la sugerencia.", 503);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.action === "announcement") {
+      if (!profile.canManageAllLocations) {
+        return errorResponse("Solo la directiva puede publicar anuncios.", 403);
+      }
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      const announcementBody = typeof body.body === "string" ? body.body.trim() : "";
+      if (title.length < 2 || title.length > 120 || announcementBody.length < 2 || announcementBody.length > 5000) {
+        return errorResponse("Revisa el título y el contenido del anuncio.");
+      }
+      const { error } = await admin.from("employee_announcements").insert({
+        location_id: profile.location_id,
+        created_by: profile.id,
+        title,
+        body: announcementBody,
+      });
+      if (error) {
+        console.error("[employee-portal] Announcement creation failed:", error.message);
+        return errorResponse("No se pudo publicar el anuncio.", 503);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.action === "settle-fridge") {
+      if (!profile.canManageAllLocations) {
+        return errorResponse("Solo la directiva puede cerrar cuentas.", 403);
+      }
+      const employeeId = typeof body.employeeId === "string" ? body.employeeId : "";
+      const weekStart = typeof body.weekStart === "string" ? body.weekStart : "";
+      const paid = body.paid === true;
+      const currentWeekStart = getMadridWeekStart();
+      if (
+        !/^[0-9a-f-]{36}$/i.test(employeeId) ||
+        !isCalendarDate(weekStart) ||
+        getMadridWeekStart(weekStart) !== weekStart ||
+        weekStart > currentWeekStart ||
+        weekStart < addCalendarDays(currentWeekStart, -28)
+      ) {
+        return errorResponse("El empleado o la semana no son válidos.");
+      }
+      const { data: employee, error: employeeError } = await admin
+        .from("profiles")
+        .select("id")
+        .eq("id", employeeId)
+        .eq("role", "employee")
+        .eq("location_id", profile.location_id)
+        .maybeSingle();
+      if (employeeError) {
+        console.error("[employee-portal] Settlement employee lookup failed:", employeeError.message);
+        return errorResponse("No se pudo comprobar el empleado.", 503);
+      }
+      if (!employee) return errorResponse("El empleado no pertenece a este local.", 404);
+
+      const query = paid
+        ? admin.from("employee_fridge_settlements").upsert(
+          {
+            location_id: profile.location_id,
+            employee_id: employeeId,
+            week_start: weekStart,
+            paid_by: profile.id,
+            paid_at: new Date().toISOString(),
+          },
+          { onConflict: "location_id,employee_id,week_start" },
+        )
+        : admin
+          .from("employee_fridge_settlements")
+          .delete()
+          .eq("location_id", profile.location_id)
+          .eq("employee_id", employeeId)
+          .eq("week_start", weekStart);
+      const { error } = await query;
+      if (error) {
+        console.error("[employee-portal] Fridge settlement update failed:", error.message);
+        return errorResponse("No se pudo actualizar el estado de pago.", 503);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    return errorResponse("La acción solicitada no existe.");
+  } catch (error) {
+    console.error(
+      "[employee-portal] Mutation failed:",
+      error instanceof Error ? error.message : "Unknown employee portal error",
+    );
+    return errorResponse("No se pudo completar la operación.", 500);
+  }
+}
