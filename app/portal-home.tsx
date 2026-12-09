@@ -3,17 +3,33 @@ import { redirect } from "next/navigation";
 import { createSupabaseAdmin } from "./lib/supabase-admin";
 import type { PortalRole } from "./lib/auth";
 import { canAccessLocation, getCurrentProfile } from "./lib/profile";
-import EmployeeWorkspace from "./employee-workspace";
+import EmployeeWorkspace, { type EmployeePortalSection } from "./employee-workspace";
 import EmployeeClockControl from "./employee-clock-control";
 
 type PortalHomeProps = {
   role: PortalRole;
   selectedLocationId?: string;
+  section?: EmployeePortalSection;
 };
+
+const employeeNavigation: {
+  label: string;
+  path: string;
+  section: EmployeePortalSection;
+}[] = [
+  { label: "Inicio", path: "", section: "home" },
+  { label: "Guías", path: "documentos", section: "documents" },
+  { label: "Calculadora", path: "calculadora", section: "calculator" },
+  { label: "Convenios", path: "convenios", section: "benefits" },
+  { label: "Nevera", path: "nevera", section: "fridge" },
+  { label: "Rascas", path: "rascas", section: "rascas" },
+  { label: "Fichajes", path: "fichajes", section: "timeclock" },
+];
 
 export default async function PortalHome({
   role,
   selectedLocationId,
+  section = "home",
 }: PortalHomeProps) {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/iniciar-sesion");
@@ -31,7 +47,7 @@ export default async function PortalHome({
   const collaboratorCounts = new Map<string, number>();
   let localCollaborators: { id: string; username: string }[] = [];
 
-  if (showAllLocations) {
+  if (role !== "employee" && showAllLocations) {
     const { data: collaborators, error } = await admin
       .from("profiles")
       .select("location_id")
@@ -49,7 +65,7 @@ export default async function PortalHome({
         );
       }
     }
-  } else if (activeLocation) {
+  } else if (role !== "employee" && activeLocation) {
     const { count, error } = await admin
       .from("profiles")
       .select("id", { count: "exact", head: true })
@@ -122,13 +138,32 @@ export default async function PortalHome({
 
   return (
     <main className="portal-shell">
-      <header className="portal-topbar">
+      <header className={`portal-topbar${role === "employee" ? " has-employee-nav" : ""}`}>
         <div className="portal-brand">
           <Link className="wordmark" href="/" aria-label="Hungry Lynx, inicio">
             HUNGRY <span>LYNX</span>
           </Link>
           <span className="portal-brand-label">PORTAL PRIVADO</span>
         </div>
+        {role === "employee" && (
+          <nav className="portal-page-nav" aria-label="Navegación del portal">
+            {employeeNavigation.map((item) => {
+              const pathname = item.path ? `/empleados/${item.path}` : "/empleados";
+              const href = selectedLocationId
+                ? `${pathname}?local=${encodeURIComponent(selectedLocationId)}`
+                : pathname;
+              return (
+                <Link
+                  aria-current={section === item.section ? "page" : undefined}
+                  href={href}
+                  key={item.section}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
         <div className="portal-user">
           <span className="portal-user-name">{profile.display_name ?? profile.username}</span>
           <span className="portal-user-role">
@@ -169,8 +204,9 @@ export default async function PortalHome({
           )}
         </section>
 
-        {role === "employee" && <EmployeeWorkspace />}
+        {role === "employee" && <EmployeeWorkspace section={section} />}
 
+        {role !== "employee" && <>
         <section className="portal-stat-grid" aria-label="Resumen del portal">
           <article className="portal-stat-card">
             <span>Colaboradores</span>
@@ -182,7 +218,7 @@ export default async function PortalHome({
           <article className="portal-stat-card">
             <span>Local asignado</span>
             <strong className="portal-stat-name">{profile.location_name ?? "Pendiente"}</strong>
-            <small>{role === "employee" ? "Espacio corporativo" : "Acceso de colaborador"}</small>
+            <small>Acceso de colaborador</small>
           </article>
           <article className="portal-stat-card">
             <span>Alcance</span>
@@ -263,7 +299,7 @@ export default async function PortalHome({
           <section className="portal-panel">
             <div className="portal-panel-heading">
               <div>
-                <p className="eyebrow">{role === "employee" ? "ESPACIO CORPORATIVO" : "TU ESPACIO"}</p>
+                <p className="eyebrow">TU ESPACIO</p>
                 <h2>{activeLocation?.name ?? "Local pendiente de asignación"}</h2>
                 <p>
                   {activeLocation
@@ -282,14 +318,13 @@ export default async function PortalHome({
                   <strong>{collaboratorCounts.get(activeLocation.id) ?? 0}</strong>
                 </div>
                 <p>
-                  {role === "collaborator"
-                    ? "Tu acceso está limitado a este local. Los datos de otros locales permanecen separados."
-                    : "Las cuentas de empleado no pueden cambiar el local asignado."}
+                  Tu acceso está limitado a este local. Los datos de otros locales permanecen separados.
                 </p>
               </div>
             )}
           </section>
         )}
+        </>}
 
         <footer className="portal-footer">
           <span>Hungry Lynx · Espacio de trabajo privado</span>

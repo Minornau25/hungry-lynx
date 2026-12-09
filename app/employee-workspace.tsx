@@ -24,6 +24,7 @@ type PortalData = {
   buyers: { id: string; buyer_name: string; tickets: number }[];
   punches: { id: string; clock_in: string; clock_out: string | null }[];
   ranking: { employeeId: string; name: string; seconds: number }[];
+  workingEmployees: { employeeId: string; name: string; clockIn: string }[];
   fridge: {
     weekStart: string;
     weekEnd: string;
@@ -40,6 +41,15 @@ type PortalData = {
   };
   suggestions: { id: string; body: string; created_at: string }[];
 };
+
+export type EmployeePortalSection =
+  | "home"
+  | "documents"
+  | "calculator"
+  | "benefits"
+  | "fridge"
+  | "rascas"
+  | "timeclock";
 
 type PortalResponse = PortalData | { error: string };
 
@@ -92,7 +102,11 @@ function formatHours(seconds: number) {
   return `${hours} h ${String(minutes).padStart(2, "0")} min`;
 }
 
-export default function EmployeeWorkspace() {
+export default function EmployeeWorkspace({
+  section,
+}: {
+  section: EmployeePortalSection;
+}) {
   const [data, setData] = useState<PortalData | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -137,6 +151,15 @@ export default function EmployeeWorkspace() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (section !== "home") return;
+
+    const timer = window.setInterval(() => {
+      void loadData();
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [loadData, section]);
 
   const submitAction = useCallback(async (
     action: string,
@@ -228,74 +251,14 @@ export default function EmployeeWorkspace() {
   }
 
   return (
-    <section className="employee-workspace" aria-labelledby="employee-workspace-title">
-      <div className="employee-workspace-heading">
-        <div>
-          <p className="eyebrow">HERRAMIENTAS DEL EQUIPO</p>
-          <h2 id="employee-workspace-title">Tu espacio de trabajo</h2>
-          <p>Operaciones, información y seguimiento del equipo de Hungry Lynx.</p>
-        </div>
-        {data && (
-          <span className="portal-scope-badge">
-            {data.canManageAllLocations ? "VISTA DE DIRECTIVA" : "LOCAL CORPORATIVO"}
-          </span>
-        )}
-      </div>
-
+    <section className="employee-workspace" aria-label="Espacio de trabajo del empleado">
       {notice && <p className="employee-notice" role="status">{notice}</p>}
-
-      <nav className="employee-module-nav" aria-label="Secciones del portal">
-        <a href="#employee-ranking">Ranking</a>
-        <a href="#employee-announcements">Anuncios</a>
-        <a href="#employee-suggestions">Sugerencias</a>
-        <a href="#employee-documents">Normativa y guías</a>
-        <a href="#employee-calculator">Calculadora</a>
-        <a href="#employee-benefits">Convenios</a>
-        <a href="#employee-fridge">Nevera</a>
-        <a href="#employee-rascas">Rascas</a>
-        <a href="#employee-timeclock">Fichajes</a>
-      </nav>
 
       {loading && !data ? (
         <p className="employee-loading" role="status">Cargando el espacio de trabajo…</p>
       ) : data ? (
         <div className="employee-module-grid">
-          <section className="employee-module-card employee-module-card-wide" id="employee-ranking">
-            <div className="employee-module-title">
-              <div>
-                <p className="eyebrow">SEMANA ACTUAL · LUNES A DOMINGO</p>
-                <h3>Ranking de horas</h3>
-                <p>Horas fichadas esta semana por el equipo.</p>
-              </div>
-              <span className="employee-week-label">{formatDate(data.weekStart)} – {formatDate(data.weekEnd)}</span>
-            </div>
-            {data.ranking.length > 0 ? (
-              <>
-                <div className="employee-podium">
-                  {data.ranking.slice(0, 3).map((person, index) => (
-                    <article className={`employee-podium-card place-${index + 1}`} key={person.employeeId}>
-                      <span className="employee-podium-place">{index + 1}</span>
-                      <strong>{person.name}</strong>
-                      <span>{formatHours(person.seconds)}</span>
-                    </article>
-                  ))}
-                </div>
-                {data.ranking.length > 3 && (
-                  <ol className="employee-ranking-list" start={4}>
-                    {data.ranking.slice(3).map((person) => (
-                      <li key={person.employeeId}>
-                        <span>{person.name}</span><strong>{formatHours(person.seconds)}</strong>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </>
-            ) : (
-              <p className="employee-empty">Todavía no hay fichajes esta semana.</p>
-            )}
-          </section>
-
-          <section className="employee-module-card" id="employee-announcements">
+          {section === "home" && <section className="employee-module-card employee-module-card-wide" id="employee-announcements">
             <div className="employee-module-title">
               <div>
                 <p className="eyebrow">COMUNICACIÓN INTERNA</p>
@@ -328,9 +291,44 @@ export default function EmployeeWorkspace() {
             {!data.canManageAllLocations && (
               <small className="employee-hint">La publicación está reservada a la directiva.</small>
             )}
-          </section>
+          </section>}
 
-          <section className="employee-module-card" id="employee-suggestions">
+          {section === "home" && <section className="employee-module-card employee-module-card-wide" id="employee-ranking">
+            <div className="employee-module-title">
+              <div>
+                <p className="eyebrow">SEMANA ACTUAL · LUNES A DOMINGO</p>
+                <h3>Ranking de horas</h3>
+                <p>Horas fichadas esta semana por el equipo.</p>
+              </div>
+              <span className="employee-week-label">{formatDate(data.weekStart)} – {formatDate(data.weekEnd)}</span>
+            </div>
+            {data.ranking.length > 0 ? (
+              <>
+                <div className="employee-podium">
+                  {data.ranking.slice(0, 3).map((person, index) => (
+                    <article className={`employee-podium-card place-${index + 1}`} key={person.employeeId}>
+                      <span className="employee-podium-place">{index + 1}</span>
+                      <strong>{person.name}</strong>
+                      <span>{formatHours(person.seconds)}</span>
+                    </article>
+                  ))}
+                </div>
+                {data.ranking.length > 3 && (
+                  <ol className="employee-ranking-list" start={4}>
+                    {data.ranking.slice(3).map((person) => (
+                      <li key={person.employeeId}>
+                        <span>{person.name}</span><strong>{formatHours(person.seconds)}</strong>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </>
+            ) : (
+              <p className="employee-empty">Todavía no hay fichajes esta semana.</p>
+            )}
+          </section>}
+
+          {section === "home" && <section className="employee-module-card" id="employee-suggestions">
             <div className="employee-module-title">
               <div>
                 <p className="eyebrow">BUZÓN ANÓNIMO</p>
@@ -356,9 +354,31 @@ export default function EmployeeWorkspace() {
                 )) : <p className="employee-empty">Todavía no hay sugerencias.</p>}
               </div>
             )}
-          </section>
+          </section>}
 
-          <section className="employee-module-card employee-module-card-wide" id="employee-documents">
+          {section === "home" && <section className="employee-module-card">
+            <div className="employee-module-title">
+              <div>
+                <p className="eyebrow">AHORA MISMO</p>
+                <h3>Trabajando actualmente</h3>
+              </div>
+              <span className="employee-week-label">{data.workingEmployees.length} en servicio</span>
+            </div>
+            {data.workingEmployees.length ? (
+              <ul className="employee-working-list">
+                {data.workingEmployees.map((employee) => (
+                  <li key={employee.employeeId}>
+                    <strong>{employee.name}</strong>
+                    <span>Desde {formatDateTime(employee.clockIn)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="employee-empty">Ahora mismo no hay trabajadores fichando.</p>
+            )}
+          </section>}
+
+          {section === "documents" && <section className="employee-module-card employee-module-card-wide" id="employee-documents">
             <div className="employee-module-title">
               <div>
                 <p className="eyebrow">BIBLIOTECA INTERNA</p>
@@ -376,9 +396,9 @@ export default function EmployeeWorkspace() {
                 </article>
               ))}
             </div>
-          </section>
+          </section>}
 
-          <section className="employee-module-card" id="employee-calculator">
+          {section === "calculator" && <section className="employee-module-card" id="employee-calculator">
             <div className="employee-module-title">
               <div>
                 <p className="eyebrow">PRECIOS DEL CATÁLOGO WEB</p>
@@ -416,9 +436,9 @@ export default function EmployeeWorkspace() {
               <p className="employee-empty">Añade productos o combos para calcular el total.</p>
             )}
             <small className="employee-hint">Los combos se calculan con su precio publicado; el consumo interno de nevera se lleva por separado.</small>
-          </section>
+          </section>}
 
-          <section className="employee-module-card employee-module-card-wide" id="employee-benefits">
+          {section === "benefits" && <section className="employee-module-card employee-module-card-wide" id="employee-benefits">
             <div className="employee-module-title">
               <div>
                 <p className="eyebrow">ACUERDOS VIGENTES</p>
@@ -438,9 +458,9 @@ export default function EmployeeWorkspace() {
                 </article>
               ))}
             </div>
-          </section>
+          </section>}
 
-          <section className="employee-module-card" id="employee-fridge">
+          {section === "fridge" && <section className="employee-module-card" id="employee-fridge">
             <div className="employee-module-title">
               <div>
                 <p className="eyebrow">CUENTA SEMANAL · {formatDate(data.fridge.weekStart)} – {formatDate(data.fridge.weekEnd)}</p>
@@ -531,9 +551,9 @@ export default function EmployeeWorkspace() {
                 )) : <p className="employee-empty">No hay consumos que cerrar esta semana.</p>}
               </div>
             )}
-          </section>
+          </section>}
 
-          <section className="employee-module-card" id="employee-rascas">
+          {section === "rascas" && <section className="employee-module-card" id="employee-rascas">
             <div className="employee-module-title">
               <div>
                 <p className="eyebrow">REGISTRO DE HOY · {formatDate(data.today)}</p>
@@ -565,9 +585,9 @@ export default function EmployeeWorkspace() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </section>}
 
-          <section className="employee-module-card employee-module-card-wide" id="employee-timeclock">
+          {section === "timeclock" && <section className="employee-module-card employee-module-card-wide" id="employee-timeclock">
             <div className="employee-module-title">
               <div>
                 <p className="eyebrow">CONTROL HORARIO</p>
@@ -600,7 +620,7 @@ export default function EmployeeWorkspace() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </section>}
         </div>
       ) : null}
     </section>

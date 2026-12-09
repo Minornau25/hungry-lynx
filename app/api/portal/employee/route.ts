@@ -62,6 +62,7 @@ export async function GET(request: Request) {
       ownPunchesResult,
       rankingResult,
       employeesResult,
+      workingPunchesResult,
       fridgeResult,
       settlementsResult,
       suggestionsResult,
@@ -95,6 +96,12 @@ export async function GET(request: Request) {
         .eq("location_id", profile.location_id)
         .order("display_name", { ascending: true }),
       admin
+        .from("employee_time_entries")
+        .select("employee_id, clock_in")
+        .eq("location_id", profile.location_id)
+        .is("clock_out", null)
+        .order("clock_in", { ascending: true }),
+      admin
         .from("employee_fridge_consumptions")
         .select("id, employee_id, consumed_on, consumed_at")
         .eq("location_id", profile.location_id)
@@ -122,6 +129,7 @@ export async function GET(request: Request) {
       ownPunchesResult,
       rankingResult,
       employeesResult,
+      workingPunchesResult,
       fridgeResult,
       settlementsResult,
       suggestionsResult,
@@ -153,6 +161,11 @@ export async function GET(request: Request) {
       }))
       .filter((employee) => employee.seconds > 0)
       .sort((left, right) => right.seconds - left.seconds || left.name.localeCompare(right.name, "es"));
+    const workingEmployees = (workingPunchesResult.data ?? []).map((punch) => ({
+      employeeId: punch.employee_id,
+      name: employeeById.get(punch.employee_id) ?? "Empleado",
+      clockIn: punch.clock_in,
+    }));
 
     const fridgeRows = fridgeResult.data ?? [];
     const dailyCounts = new Map<string, number>();
@@ -205,6 +218,7 @@ export async function GET(request: Request) {
       buyers: buyersResult.data ?? [],
       punches: ownPunchesResult.data ?? [],
       ranking,
+      workingEmployees,
       fridge: {
         weekStart: fridgeWeekStart,
         weekEnd: addCalendarDays(fridgeWeekEnd, -1),
