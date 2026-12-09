@@ -2,6 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseAdmin } from "@/app/lib/supabase-admin";
 import { readJson } from "@/app/lib/auth";
+import { getCurrentProfile } from "@/app/lib/profile";
 import {
   CORPORATE_LOCATION_NAME,
   isValidLocationName,
@@ -24,8 +25,14 @@ function hasValidAdminSecret(request: Request) {
 }
 
 export async function POST(request: Request) {
+  let actorId: string | null = null;
   if (!hasValidAdminSecret(request)) {
-    return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+    const profile = await getCurrentProfile();
+    if (!profile) return NextResponse.json({ error: "Inicia sesión para continuar." }, { status: 401 });
+    if (!profile.canManageAllLocations || !profile.portal_access_enabled) {
+      return NextResponse.json({ error: "No tienes permisos para crear invitaciones." }, { status: 403 });
+    }
+    actorId = profile.id;
   }
 
   const body = await readJson(request);
@@ -104,6 +111,24 @@ export async function POST(request: Request) {
   if (error) {
     console.error("[invitations] Could not create invitation:", error.message);
     return NextResponse.json({ error: "No se pudo crear la invitación." }, { status: 500 });
+  }
+
+  if (actorId) {
+    const { error: auditError } = await admin.from("portal_admin_audit_log").insert({
+      actor_id: actorId,
+      action: "create-invitation",
+      resource: "employee_invitations",
+      record_id: discordUserId,
+      changes: { role, location_id: location.id, expires_at: expiresAt },
+      status: "completed",
+    });
+    if (auditError) {
+      console.error("[invitations] Could not audit invitation creation:", auditError.message);
+      return NextResponse.json(
+        { error: "La invitación se creó, pero no se pudo registrar la auditoría. Contacta con otro gestor." },
+        { status: 503 },
+      );
+    }
   }
 
   return NextResponse.json({ code, role, locationName, expiresAt }, { status: 201 });

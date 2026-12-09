@@ -2,6 +2,8 @@ import { createSupabaseAdmin } from "./supabase-admin";
 import { createSupabaseServer } from "./supabase-server";
 import type { PortalRole } from "./auth";
 
+const webManagementRoleId = "1579715984887910431";
+
 export type PortalLocation = {
   id: string;
   name: string;
@@ -14,6 +16,7 @@ export type UserProfile = {
   role: PortalRole;
   discord_user_id: string;
   location_id: string | null;
+  portal_access_enabled: boolean;
   location_name: string | null;
   canManageAllLocations: boolean;
   accessibleLocations: PortalLocation[];
@@ -26,12 +29,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 async function hasGlobalManagementRole(discordUserId: string) {
   const botToken = process.env.DISCORD_BOT_TOKEN;
   const guildId = process.env.DISCORD_GUILD_ID;
-  const managerRoleIds = (process.env.DISCORD_GLOBAL_MANAGER_ROLE_IDS ?? "")
+  const configuredRoleIds = (process.env.DISCORD_GLOBAL_MANAGER_ROLE_IDS ?? "")
     .split(",")
     .map((roleId) => roleId.trim())
     .filter(Boolean);
+  const managerRoleIds = new Set([webManagementRoleId, ...configuredRoleIds]);
 
-  if (!botToken || !guildId || managerRoleIds.length === 0) {
+  if (!botToken || !guildId) {
     console.error("[portal-access] Global management roles are not configured.");
     return false;
   }
@@ -59,7 +63,7 @@ async function hasGlobalManagementRole(discordUserId: string) {
     }
 
     return member.roles.some(
-      (roleId) => typeof roleId === "string" && managerRoleIds.includes(roleId),
+      (roleId) => typeof roleId === "string" && managerRoleIds.has(roleId),
     );
   } catch (error) {
     console.error(
@@ -86,7 +90,7 @@ export async function getCurrentProfile(): Promise<UserProfile | null> {
 
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, username, display_name, role, discord_user_id, location_id")
+    .select("id, username, display_name, role, discord_user_id, location_id, portal_access_enabled")
     .eq("id", user.id)
     .single();
 
@@ -95,8 +99,7 @@ export async function getCurrentProfile(): Promise<UserProfile | null> {
     throw new Error("The user profile has an invalid portal role");
   }
 
-  const canManageAllLocations =
-    data.role === "employee" && await hasGlobalManagementRole(data.discord_user_id);
+  const canManageAllLocations = await hasGlobalManagementRole(data.discord_user_id);
   const admin = createSupabaseAdmin();
   let accessibleLocations: PortalLocation[] = [];
 
@@ -135,6 +138,7 @@ export async function getCurrentProfile(): Promise<UserProfile | null> {
     role: data.role,
     discord_user_id: data.discord_user_id,
     location_id: data.location_id,
+    portal_access_enabled: data.portal_access_enabled,
     location_name: assignedLocation?.name ?? null,
     canManageAllLocations,
     accessibleLocations,

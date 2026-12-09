@@ -2,6 +2,9 @@ import Link from "next/link";
 import events from "../event-data";
 import InactiveForm from "../inactive-form";
 import SiteNavigation from "../site-navigation";
+import { getWebsiteList } from "../lib/website-content";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Eventos | Hungry Lynx",
@@ -22,12 +25,21 @@ function formatEventDate(date: string) {
   });
 }
 
-export default function EventsPage() {
+function isWebsiteEvent(value: unknown): value is { id: string } {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const entry = value as Record<string, unknown>;
+  return ["id", "title", "date", "location", "description"].every(
+    (key) => typeof entry[key] === "string",
+  );
+}
+
+export default async function EventsPage() {
+  const websiteEvents = await getWebsiteList("events", events, isWebsiteEvent);
   const today = getToday();
-  const upcomingEvents = events
+  const upcomingEvents = websiteEvents
     .filter((event) => new Date(`${event.date}T00:00:00`) >= today)
     .sort((a, b) => a.date.localeCompare(b.date));
-  const pastEvents = events
+  const pastEvents = websiteEvents
     .filter((event) => new Date(`${event.date}T00:00:00`) < today)
     .sort((a, b) => b.date.localeCompare(a.date));
 

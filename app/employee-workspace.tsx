@@ -49,7 +49,8 @@ export type EmployeePortalSection =
   | "benefits"
   | "fridge"
   | "rascas"
-  | "timeclock";
+  | "timeclock"
+  | "administration";
 
 type PortalResponse = PortalData | { error: string };
 

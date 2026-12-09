@@ -2,13 +2,25 @@ import Image from "next/image";
 import Link from "next/link";
 import combos from "../combo-data";
 import SiteNavigation from "../site-navigation";
+import { getWebsiteList } from "../lib/website-content";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Combos | Hungry Lynx",
   description: "Descubre los combos de Hungry Lynx.",
 };
 
-export default function CombosPage() {
+function isWebsiteCombo(value: unknown): value is { id: string } {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const entry = value as Record<string, unknown>;
+  return ["id", "name", "description", "price", "icon"].every(
+    (key) => typeof entry[key] === "string",
+  );
+}
+
+export default async function CombosPage() {
+  const websiteCombos = await getWebsiteList("combos", combos, isWebsiteCombo);
   return (
     <>
       <SiteNavigation />
@@ -30,7 +42,7 @@ export default function CombosPage() {
           </div>
 
           <div className="menu-grid">
-            {combos.map((combo) => (
+            {websiteCombos.map((combo) => (
               <article className="menu-card" key={combo.id}>
                 <div className="menu-product-art">
                   {combo.image ? (

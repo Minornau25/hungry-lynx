@@ -20,6 +20,9 @@ function errorResponse(message: string, status = 400) {
 async function getEmployeeProfile() {
   const profile = await getCurrentProfile();
   if (!profile) return { response: errorResponse("Inicia sesión para acceder al portal.", 401) };
+  if (!profile.portal_access_enabled) {
+    return { response: errorResponse("El acceso al portal está desactivado.", 403) };
+  }
   if (profile.role !== "employee" || !profile.location_id) {
     return { response: errorResponse("Este módulo solo está disponible para empleados con local asignado.", 403) };
   }
@@ -277,6 +280,18 @@ export async function POST(request: Request) {
 
     const admin = createSupabaseAdmin();
     if (body.action === "clock-in") {
+      const { data: settings, error: settingsError } = await admin
+        .from("employee_portal_settings")
+        .select("clock_in_enabled")
+        .eq("key", "main")
+        .maybeSingle();
+      if (settingsError) {
+        console.error("[employee-portal] Could not read service settings:", settingsError.message);
+        return errorResponse("No se pudo comprobar el estado del servicio.", 503);
+      }
+      if (settings && !settings.clock_in_enabled) {
+        return errorResponse("La directiva ha pausado temporalmente las entradas de servicio.", 403);
+      }
       const { data: openEntry, error } = await admin
         .from("employee_time_entries")
         .insert({

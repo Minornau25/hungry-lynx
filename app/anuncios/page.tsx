@@ -1,13 +1,25 @@
 import Link from "next/link";
 import announcements from "../announcement-data";
 import SiteNavigation from "../site-navigation";
+import { getWebsiteList } from "../lib/website-content";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Anuncios | Hungry Lynx",
   description: "Consulta los anuncios y publicaciones de Hungry Lynx.",
 };
 
-export default function AnnouncementsPage() {
+function isWebsiteAnnouncement(value: unknown): value is { id: string } {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const entry = value as Record<string, unknown>;
+  return ["id", "title", "publishedAt", "description"].every(
+    (key) => typeof entry[key] === "string",
+  );
+}
+
+export default async function AnnouncementsPage() {
+  const websiteAnnouncements = await getWebsiteList("announcements", announcements, isWebsiteAnnouncement);
   return (
     <>
       <SiteNavigation />
@@ -22,9 +34,9 @@ export default function AnnouncementsPage() {
         </section>
 
         <section className="community-section section-wrap" aria-label="Publicaciones">
-          {announcements.length > 0 ? (
+          {websiteAnnouncements.length > 0 ? (
             <div className="community-card-grid">
-              {announcements.map((announcement) => (
+              {websiteAnnouncements.map((announcement) => (
                 <article className="community-card" key={announcement.id}>
                   <p className="eyebrow">{announcement.publishedAt}</p>
                   <h2>{announcement.title}</h2>

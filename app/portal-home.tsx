@@ -5,6 +5,7 @@ import type { PortalRole } from "./lib/auth";
 import { canAccessLocation, getCurrentProfile } from "./lib/profile";
 import EmployeeWorkspace, { type EmployeePortalSection } from "./employee-workspace";
 import EmployeeClockControl from "./employee-clock-control";
+import AdminWorkspace from "./admin-workspace";
 
 type PortalHomeProps = {
   role: PortalRole;
@@ -24,6 +25,7 @@ const employeeNavigation: {
   { label: "Nevera", path: "nevera", section: "fridge" },
   { label: "Rascas", path: "rascas", section: "rascas" },
   { label: "Fichajes", path: "fichajes", section: "timeclock" },
+  { label: "Administración", path: "/administracion", section: "administration" },
 ];
 
 export default async function PortalHome({
@@ -34,6 +36,10 @@ export default async function PortalHome({
   const profile = await getCurrentProfile();
   if (!profile) redirect("/iniciar-sesion");
   if (profile.role !== role) redirect("/acceso-denegado");
+  if (!profile.portal_access_enabled) redirect("/acceso-denegado");
+  if (section === "administration" && !profile.canManageAllLocations) {
+    redirect("/acceso-denegado");
+  }
 
   const selectedLocation = profile.accessibleLocations.find(
     (location) =>
@@ -138,7 +144,7 @@ export default async function PortalHome({
 
   return (
     <main className="portal-shell">
-      <header className={`portal-topbar${role === "employee" ? " has-employee-nav" : ""}`}>
+      <header className={`portal-topbar${role === "employee" ? " has-employee-nav" : profile.canManageAllLocations ? " has-admin-nav" : ""}`}>
         <div className="portal-brand">
           <Link className="wordmark" href="/" aria-label="Hungry Lynx, inicio">
             HUNGRY <span>LYNX</span>
@@ -148,7 +154,11 @@ export default async function PortalHome({
         {role === "employee" && (
           <nav className="portal-page-nav" aria-label="Navegación del portal">
             {employeeNavigation.map((item) => {
-              const pathname = item.path ? `/empleados/${item.path}` : "/empleados";
+              const pathname = item.path.startsWith("/")
+                ? item.path
+                : item.path
+                  ? `/empleados/${item.path}`
+                  : "/empleados";
               const href = selectedLocationId
                 ? `${pathname}?local=${encodeURIComponent(selectedLocationId)}`
                 : pathname;
@@ -163,6 +173,9 @@ export default async function PortalHome({
               );
             })}
           </nav>
+        )}
+        {role !== "employee" && profile.canManageAllLocations && (
+          <Link className="portal-admin-shortcut" href="/administracion">Administración</Link>
         )}
         <div className="portal-user">
           <span className="portal-user-name">{profile.display_name ?? profile.username}</span>
@@ -204,7 +217,9 @@ export default async function PortalHome({
           )}
         </section>
 
-        {role === "employee" && <EmployeeWorkspace section={section} />}
+        {role === "employee" && section === "administration"
+          ? <AdminWorkspace />
+          : role === "employee" && <EmployeeWorkspace section={section} />}
 
         {role !== "employee" && <>
         <section className="portal-stat-grid" aria-label="Resumen del portal">

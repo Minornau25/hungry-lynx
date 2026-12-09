@@ -11,6 +11,7 @@ const routeSections = new Map<string, EmployeePortalSection>([
   ["nevera", "fridge"],
   ["rascas", "rascas"],
   ["fichajes", "timeclock"],
+  ["administracion", "administration"],
 ]);
 
 export default async function EmployeeSectionPage({

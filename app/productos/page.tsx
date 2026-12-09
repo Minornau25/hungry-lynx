@@ -2,6 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import products from "../product-data";
 import SiteNavigation from "../site-navigation";
+import { getWebsiteList } from "../lib/website-content";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Productos | Hungry Lynx",
@@ -9,7 +12,16 @@ export const metadata = {
     "Explora los productos de ejemplo de Hungry Lynx: comida, bebidas, coleccionables y más.",
 };
 
-export default function ProductsPage() {
+function isWebsiteProduct(value: unknown): value is { id: string } {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const entry = value as Record<string, unknown>;
+  return ["id", "category", "name", "description", "price", "icon"].every(
+    (key) => typeof entry[key] === "string",
+  );
+}
+
+export default async function ProductsPage() {
+  const websiteProducts = await getWebsiteList("products", products, isWebsiteProduct);
   return (
     <>
       <SiteNavigation />
@@ -31,7 +43,7 @@ export default function ProductsPage() {
           </div>
 
           <div className="menu-grid">
-            {products.map((product) => (
+            {websiteProducts.map((product) => (
               <article className="menu-card" key={product.id}>
                 <div className="menu-product-art">
                   {product.image ? (

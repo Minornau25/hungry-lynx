@@ -5,6 +5,9 @@ import events from "./event-data";
 import logo from "../images/Logo.png";
 import ubicacion from "../images/ubicacion.png";
 import SiteNavigation from "./site-navigation";
+import { getWebsiteList } from "./lib/website-content";
+
+export const dynamic = "force-dynamic";
 
 const menuCategories = [
   {
@@ -33,13 +36,33 @@ function formatDate(date: string) {
   });
 }
 
-export default function Home() {
-  const latestAnnouncement = [...announcements].sort(
+function isWebsiteAnnouncement(value: unknown): value is { id: string } {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const entry = value as Record<string, unknown>;
+  return ["id", "title", "publishedAt", "description"].every(
+    (key) => typeof entry[key] === "string",
+  );
+}
+
+function isWebsiteEvent(value: unknown): value is { id: string } {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const entry = value as Record<string, unknown>;
+  return ["id", "title", "date", "location", "description"].every(
+    (key) => typeof entry[key] === "string",
+  );
+}
+
+export default async function Home() {
+  const [websiteAnnouncements, websiteEvents] = await Promise.all([
+    getWebsiteList("announcements", announcements, isWebsiteAnnouncement),
+    getWebsiteList("events", events, isWebsiteEvent),
+  ]);
+  const latestAnnouncement = [...websiteAnnouncements].sort(
     (a, b) => b.publishedAt.localeCompare(a.publishedAt),
   )[0];
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const nextEvent = events
+  const nextEvent = websiteEvents
     .filter((event) => new Date(`${event.date}T00:00:00`) >= today)
     .sort((a, b) => a.date.localeCompare(b.date))[0];
 

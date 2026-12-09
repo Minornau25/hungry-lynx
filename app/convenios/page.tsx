@@ -3,6 +3,9 @@ import Link from "next/link";
 import ContactForm from "../contact-form";
 import partners from "../partner-data";
 import SiteNavigation from "../site-navigation";
+import { getWebsiteList } from "../lib/website-content";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Convenios | Hungry Lynx",
@@ -33,7 +36,16 @@ const benefits = [
   },
 ];
 
-export default function AgreementsPage() {
+function isWebsitePartner(value: unknown): value is { id: string } {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const entry = value as Record<string, unknown>;
+  return ["id", "name", "validFrom", "initials"].every(
+    (key) => typeof entry[key] === "string",
+  ) && typeof entry.active === "boolean";
+}
+
+export default async function AgreementsPage() {
+  const websitePartners = await getWebsiteList("partners", partners, isWebsitePartner);
   return (
     <>
       <SiteNavigation />
@@ -70,7 +82,7 @@ export default function AgreementsPage() {
           </div>
 
           <div className="agreements-grid">
-            {partners.map((partner) => (
+            {websitePartners.map((partner) => (
               <article className="agreement-card" key={partner.id}>
                 <div className="agreement-logo" aria-label={`Logo de ${partner.name}`}>
                   {partner.image ? (
