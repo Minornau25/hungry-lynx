@@ -28,26 +28,10 @@ export async function middleware(request: NextRequest) {
   });
 
   const { data: { user }, error: userError } = await supabase.auth.getUser();
-  const expectedRole = request.nextUrl.pathname.startsWith("/empleados")
-    ? "employee"
-    : "collaborator";
-
   if (userError || !user) {
     const signInUrl = new URL("/iniciar-sesion", request.url);
     signInUrl.searchParams.set("next", request.nextUrl.pathname);
     const redirect = NextResponse.redirect(signInUrl);
-    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
-    return redirect;
-  }
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  if (profileError || profile.role !== expectedRole) {
-    const redirect = NextResponse.redirect(new URL("/acceso-denegado", request.url));
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;
   }

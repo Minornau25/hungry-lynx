@@ -120,6 +120,7 @@ export default function EmployeeWorkspace({
 
   const loadData = useCallback(async (from?: string, to?: string, week?: string) => {
     const params = new URLSearchParams();
+    params.set("section", section);
     if (from && to) {
       params.set("from", from);
       params.set("to", to);
@@ -146,7 +147,7 @@ export default function EmployeeWorkspace({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [section]);
 
   useEffect(() => {
     void loadData();

@@ -37,6 +37,10 @@ export async function GET(request: Request) {
     const weekStart = getMadridWeekStart(today);
     const weekEnd = addCalendarDays(weekStart, 7);
     const url = new URL(request.url);
+    const section = url.searchParams.get("section") ?? "home";
+    if (!["home", "documents", "calculator", "benefits", "fridge", "rascas", "timeclock"].includes(section)) {
+      return errorResponse("La sección del portal no es válida.");
+    }
     const from = url.searchParams.get("from") ?? weekStart;
     const to = url.searchParams.get("to") ?? today;
     const fridgeWeekStart = url.searchParams.get("fridgeWeek") ?? weekStart;
@@ -56,6 +60,12 @@ export async function GET(request: Request) {
     const filterStart = getMadridDateStart(from);
     const filterEnd = getMadridDateStart(addCalendarDays(to, 1));
     const fridgeWeekEnd = addCalendarDays(fridgeWeekStart, 7);
+    const loadHome = section === "home";
+    const loadFridge = section === "fridge";
+    const loadRascas = section === "rascas";
+    const loadTimeclock = section === "timeclock";
+    const loadEmployees = loadHome || loadFridge;
+    const skippedQuery = Promise.resolve({ data: null, error: null });
     const [
       announcementsResult,
       buyersResult,
@@ -67,53 +77,69 @@ export async function GET(request: Request) {
       settlementsResult,
       suggestionsResult,
     ] = await Promise.all([
-      admin
-        .from("employee_announcements")
-        .select("id, title, body, created_at")
-        .eq("location_id", profile.location_id)
-        .order("created_at", { ascending: false })
-        .limit(30),
-      admin
-        .from("rasca_daily_buyers")
-        .select("id, buyer_name, tickets")
-        .eq("location_id", profile.location_id)
-        .eq("buyer_date", today)
-        .order("buyer_name_key"),
-      admin
-        .from("employee_time_entries")
-        .select("id, clock_in, clock_out")
-        .eq("employee_id", profile.id)
-        .eq("location_id", profile.location_id)
-        .gte("clock_in", filterStart)
-        .lt("clock_in", filterEnd)
-        .order("clock_in", { ascending: false })
-        .limit(1000),
-      admin.rpc("employee_weekly_hours", { p_location_id: profile.location_id }),
-      admin
-        .from("profiles")
-        .select("id, username, display_name")
-        .eq("role", "employee")
-        .eq("location_id", profile.location_id)
-        .order("display_name", { ascending: true }),
-      admin
-        .from("employee_time_entries")
-        .select("employee_id, clock_in")
-        .eq("location_id", profile.location_id)
-        .is("clock_out", null)
-        .order("clock_in", { ascending: true }),
-      admin
-        .from("employee_fridge_consumptions")
-        .select("id, employee_id, consumed_on, consumed_at")
-        .eq("location_id", profile.location_id)
-        .gte("consumed_on", fridgeWeekStart)
-        .lt("consumed_on", fridgeWeekEnd)
-        .order("consumed_at", { ascending: false }),
-      admin
-        .from("employee_fridge_settlements")
-        .select("employee_id, paid_at")
-        .eq("location_id", profile.location_id)
-        .eq("week_start", fridgeWeekStart),
-      profile.canManageAllLocations
+      loadHome
+        ? admin
+          .from("employee_announcements")
+          .select("id, title, body, created_at")
+          .eq("location_id", profile.location_id)
+          .order("created_at", { ascending: false })
+          .limit(30)
+        : skippedQuery,
+      loadRascas
+        ? admin
+          .from("rasca_daily_buyers")
+          .select("id, buyer_name, tickets")
+          .eq("location_id", profile.location_id)
+          .eq("buyer_date", today)
+          .order("buyer_name_key")
+        : skippedQuery,
+      loadTimeclock
+        ? admin
+          .from("employee_time_entries")
+          .select("id, clock_in, clock_out")
+          .eq("employee_id", profile.id)
+          .eq("location_id", profile.location_id)
+          .gte("clock_in", filterStart)
+          .lt("clock_in", filterEnd)
+          .order("clock_in", { ascending: false })
+          .limit(1000)
+        : skippedQuery,
+      loadHome
+        ? admin.rpc("employee_weekly_hours", { p_location_id: profile.location_id })
+        : skippedQuery,
+      loadEmployees
+        ? admin
+          .from("profiles")
+          .select("id, username, display_name")
+          .eq("role", "employee")
+          .eq("location_id", profile.location_id)
+          .order("display_name", { ascending: true })
+        : skippedQuery,
+      loadHome
+        ? admin
+          .from("employee_time_entries")
+          .select("employee_id, clock_in")
+          .eq("location_id", profile.location_id)
+          .is("clock_out", null)
+          .order("clock_in", { ascending: true })
+        : skippedQuery,
+      loadFridge
+        ? admin
+          .from("employee_fridge_consumptions")
+          .select("id, employee_id, consumed_on, consumed_at")
+          .eq("location_id", profile.location_id)
+          .gte("consumed_on", fridgeWeekStart)
+          .lt("consumed_on", fridgeWeekEnd)
+          .order("consumed_at", { ascending: false })
+        : skippedQuery,
+      loadFridge
+        ? admin
+          .from("employee_fridge_settlements")
+          .select("employee_id, paid_at")
+          .eq("location_id", profile.location_id)
+          .eq("week_start", fridgeWeekStart)
+        : skippedQuery,
+      loadHome && profile.canManageAllLocations
         ? admin
           .from("employee_suggestions")
           .select("id, body, created_at")
