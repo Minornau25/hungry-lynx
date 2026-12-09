@@ -1,18 +1,42 @@
-import { createSupabaseAdmin } from "./supabase-admin";
+import { createClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 
 type WebsiteEntry = { id: string };
 
 const loadWebsiteValue = unstable_cache(
   async (key: string) => {
-    const { data, error } = await createSupabaseAdmin()
-      .from("website_content")
-      .select("value")
-      .eq("key", key)
-      .maybeSingle();
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !anonKey) {
+      console.error("[website-content] Supabase public environment is missing; using bundled content.");
+      return null;
+    }
 
-    if (error) throw new Error(`Could not read website content "${key}": ${error.message}`);
-    return data?.value ?? null;
+    try {
+      const supabase = createClient(url, anonKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const { data, error } = await supabase
+        .from("website_content")
+        .select("value")
+        .eq("key", key)
+        .maybeSingle();
+
+      if (error) {
+        console.error(
+          `[website-content] Could not read "${key}" from Supabase; using bundled content:`,
+          error.message,
+        );
+        return null;
+      }
+      return data?.value ?? null;
+    } catch (error) {
+      console.error(
+        `[website-content] Supabase request failed for "${key}"; using bundled content:`,
+        error instanceof Error ? error.message : "Unknown content read error",
+      );
+      return null;
+    }
   },
   ["website-content"],
   { revalidate: 300, tags: ["website-content"] },

@@ -44,9 +44,16 @@ alter table public.portal_admin_audit_log enable row level security;
 alter table public.employee_portal_settings enable row level security;
 alter table public.website_content enable row level security;
 
+drop policy if exists "Public can read website content" on public.website_content;
+create policy "Public can read website content"
+  on public.website_content for select
+  to anon, authenticated
+  using (true);
+
 revoke all on public.portal_admin_audit_log from anon, authenticated;
 revoke all on public.employee_portal_settings from anon, authenticated;
-revoke all on public.website_content from anon, authenticated;
+revoke insert, update, delete on public.website_content from anon, authenticated;
+grant select on public.website_content to anon, authenticated;
 grant all on public.portal_admin_audit_log to service_role;
 grant all on public.employee_portal_settings to service_role;
 grant all on public.website_content to service_role;
