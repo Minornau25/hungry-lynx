@@ -4,6 +4,7 @@ import { createSupabaseAdmin } from "./lib/supabase-admin";
 import type { PortalRole } from "./lib/auth";
 import { canAccessLocation, getCurrentProfile } from "./lib/profile";
 import EmployeeWorkspace from "./employee-workspace";
+import EmployeeClockControl from "./employee-clock-control";
 
 type PortalHomeProps = {
   role: PortalRole;
@@ -85,9 +86,39 @@ export default async function PortalHome({
     : activeLocation?.name ?? "Local pendiente de asignación";
   const scopeDescription = profile.canManageAllLocations
     ? "Tienes acceso de directiva para supervisar los locales de colaboradores."
-    : role === "employee"
-      ? "Tu cuenta pertenece al espacio corporativo de Hungry Lynx."
-      : `Tu cuenta y la actividad de tu equipo están vinculadas a ${locationLabel}.`;
+    : `Tu cuenta y la actividad de tu equipo están vinculadas a ${locationLabel}.`;
+  let initialOpenPunch: { clock_in: string } | null = null;
+  let lastClockOut: string | null = null;
+
+  if (role === "employee" && profile.location_id) {
+    const [openPunchResult, lastClockOutResult] = await Promise.all([
+      admin
+        .from("employee_time_entries")
+        .select("clock_in")
+        .eq("employee_id", profile.id)
+        .eq("location_id", profile.location_id)
+        .is("clock_out", null)
+        .maybeSingle(),
+      admin
+        .from("employee_time_entries")
+        .select("clock_out")
+        .eq("employee_id", profile.id)
+        .eq("location_id", profile.location_id)
+        .not("clock_out", "is", null)
+        .order("clock_out", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    if (openPunchResult.error) {
+      throw new Error(`Could not read the open employee time entry: ${openPunchResult.error.message}`);
+    }
+    if (lastClockOutResult.error) {
+      throw new Error(`Could not read the last employee clock-out: ${lastClockOutResult.error.message}`);
+    }
+    initialOpenPunch = openPunchResult.data;
+    lastClockOut = lastClockOutResult.data?.clock_out ?? null;
+  }
 
   return (
     <main className="portal-shell">
@@ -110,8 +141,8 @@ export default async function PortalHome({
       </header>
 
       <div className="portal-content">
-        <section className="portal-hero">
-          <div>
+        <section className={`portal-hero${role === "employee" ? " portal-hero-employee" : ""}`}>
+          <div className="portal-hero-content">
             <p className="eyebrow">PORTAL DE {portalLabel}</p>
             <h1>
               {showAllLocations
@@ -120,12 +151,22 @@ export default async function PortalHome({
                   ? `Hola, ${profile.display_name ?? profile.username}.`
                   : `Bienvenido a ${locationLabel}.`}
             </h1>
-            <p>{scopeDescription}</p>
+            {role === "employee" && profile.location_id ? (
+              <EmployeeClockControl
+                initialOpenPunch={initialOpenPunch}
+                initialNow={Date.now()}
+                lastClockOut={lastClockOut}
+              />
+            ) : (
+              <p>{scopeDescription}</p>
+            )}
           </div>
-          <div className="portal-location-badge">
-            <span>VISTA ACTUAL</span>
-            <strong>{locationLabel}</strong>
-          </div>
+          {role !== "employee" && (
+            <div className="portal-location-badge">
+              <span>VISTA ACTUAL</span>
+              <strong>{locationLabel}</strong>
+            </div>
+          )}
         </section>
 
         {role === "employee" && <EmployeeWorkspace />}

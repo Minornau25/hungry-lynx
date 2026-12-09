@@ -1609,12 +1609,82 @@ input {
   line-height: 1.08;
 }
 
+.portal-hero-content {
+  min-width: 0;
+}
+
 .portal-hero > div:first-child > p:last-child {
   max-width: 620px;
   margin: 0;
   color: var(--muted);
   font-size: 14px;
   line-height: 1.65;
+}
+
+.portal-hero-employee {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.employee-clock-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  margin-top: 20px;
+}
+
+.employee-clock-button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.employee-clock-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  opacity: 0.88;
+}
+
+.employee-clock-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.employee-clock-button.is-off-duty {
+  border-color: #31c56c;
+  background: #238f4d;
+}
+
+.employee-clock-button.is-on-duty {
+  border-color: #ff4d5e;
+  background: #d82c40;
+}
+
+.employee-clock-status {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.employee-clock-status strong {
+  color: #f3f1f5;
+  font-size: 12px;
+}
+
+.employee-clock-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: #ff8994;
+  font-size: 11px;
 }
 
 .portal-location-badge {
@@ -2833,19 +2903,6 @@ button:focus-visible {
   margin-bottom: 12px;
 }
 
-.employee-clock-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-.employee-clock-open {
-  color: var(--yellow);
-  font-size: 10px;
-}
-
 .employee-date-filter {
   display: flex;
   flex-wrap: wrap;
@@ -2912,7 +2969,4 @@ button:focus-visible {
     grid-column: 2;
   }
 
-  .employee-clock-actions {
-    justify-content: flex-start;
-  }
 }

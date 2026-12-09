@@ -60,7 +60,6 @@ export async function GET(request: Request) {
       announcementsResult,
       buyersResult,
       ownPunchesResult,
-      openPunchResult,
       rankingResult,
       employeesResult,
       fridgeResult,
@@ -88,13 +87,6 @@ export async function GET(request: Request) {
         .lt("clock_in", filterEnd)
         .order("clock_in", { ascending: false })
         .limit(1000),
-      admin
-        .from("employee_time_entries")
-        .select("id, clock_in")
-        .eq("employee_id", profile.id)
-        .eq("location_id", profile.location_id)
-        .is("clock_out", null)
-        .maybeSingle(),
       admin.rpc("employee_weekly_hours", { p_location_id: profile.location_id }),
       admin
         .from("profiles")
@@ -128,7 +120,6 @@ export async function GET(request: Request) {
       announcementsResult,
       buyersResult,
       ownPunchesResult,
-      openPunchResult,
       rankingResult,
       employeesResult,
       fridgeResult,
@@ -213,7 +204,6 @@ export async function GET(request: Request) {
       announcements: announcementsResult.data ?? [],
       buyers: buyersResult.data ?? [],
       punches: ownPunchesResult.data ?? [],
-      openPunch: openPunchResult.data ?? null,
       ranking,
       fridge: {
         weekStart: fridgeWeekStart,
@@ -247,16 +237,20 @@ export async function POST(request: Request) {
 
     const admin = createSupabaseAdmin();
     if (body.action === "clock-in") {
-      const { error } = await admin.from("employee_time_entries").insert({
-        employee_id: profile.id,
-        location_id: profile.location_id,
-      });
+      const { data: openEntry, error } = await admin
+        .from("employee_time_entries")
+        .insert({
+          employee_id: profile.id,
+          location_id: profile.location_id,
+        })
+        .select("id, clock_in")
+        .single();
       if (error) {
         if (error.code === "23505") return errorResponse("Ya tienes un fichaje abierto.", 409);
         console.error("[employee-portal] Clock-in failed:", error.message);
         return errorResponse("No se pudo iniciar el fichaje.", 503);
       }
-      return NextResponse.json({ ok: true });
+      return NextResponse.json({ ok: true, openPunch: openEntry });
     }
 
     if (body.action === "clock-out") {
@@ -279,14 +273,14 @@ export async function POST(request: Request) {
         .eq("id", openEntry.id)
         .eq("employee_id", profile.id)
         .is("clock_out", null)
-        .select("id")
+        .select("id, clock_out")
         .maybeSingle();
       if (error) {
         console.error("[employee-portal] Clock-out failed:", error.message);
         return errorResponse("No se pudo cerrar el fichaje.", 503);
       }
       if (!closedEntry) return errorResponse("El fichaje ya se había cerrado.", 409);
-      return NextResponse.json({ ok: true });
+      return NextResponse.json({ ok: true, clockOut: closedEntry.clock_out });
     }
 
     if (body.action === "fridge") {

@@ -23,7 +23,6 @@ type PortalData = {
   announcements: Announcement[];
   buyers: { id: string; buyer_name: string; tickets: number }[];
   punches: { id: string; clock_in: string; clock_out: string | null }[];
-  openPunch: { id: string; clock_in: string } | null;
   ranking: { employeeId: string; name: string; seconds: number }[];
   fridge: {
     weekStart: string;
@@ -573,21 +572,7 @@ export default function EmployeeWorkspace() {
               <div>
                 <p className="eyebrow">CONTROL HORARIO</p>
                 <h3>Fichar y consultar horas</h3>
-                <p>Los fichajes se guardan en la hora local de Madrid.</p>
-              </div>
-              <div className="employee-clock-actions">
-                {data.openPunch ? (
-                  <>
-                    <span className="employee-clock-open">Fichaje abierto desde {formatDateTime(data.openPunch.clock_in)}</span>
-                    <button className="employee-button employee-button-secondary" disabled={busy === "clock-out"} type="button" onClick={() => void submitAction("clock-out", {}, "Fichaje cerrado.")}>
-                      {busy === "clock-out" ? "Cerrando…" : "Fichar salida"}
-                    </button>
-                  </>
-                ) : (
-                  <button className="employee-button" disabled={busy === "clock-in"} type="button" onClick={() => void submitAction("clock-in", {}, "Fichaje de entrada registrado.")}>
-                    {busy === "clock-in" ? "Registrando…" : "Fichar entrada"}
-                  </button>
-                )}
+                <p>Los fichajes se guardan en la hora local de Madrid. Usa el botón superior del portal para entrar o salir de servicio.</p>
               </div>
             </div>
             <form className="employee-date-filter" onSubmit={(event) => void handleDateFilter(event)}>
