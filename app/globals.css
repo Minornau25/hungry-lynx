@@ -222,6 +222,18 @@ input {
   transition-delay: 180ms;
 }
 
+.is-open .main-nav a:nth-of-type(5) {
+  transition-delay: 225ms;
+}
+
+.is-open .main-nav a:nth-of-type(6) {
+  transition-delay: 270ms;
+}
+
+.is-open .main-nav a:nth-of-type(7) {
+  transition-delay: 315ms;
+}
+
 .main-nav a span {
   color: var(--pink);
   opacity: 0;
