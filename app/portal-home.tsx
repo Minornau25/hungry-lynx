@@ -153,25 +153,27 @@ export default async function PortalHome({
         </div>
         {role === "employee" && (
           <nav className="portal-page-nav" aria-label="Navegación del portal">
-            {employeeNavigation.map((item) => {
-              const pathname = item.path.startsWith("/")
-                ? item.path
-                : item.path
-                  ? `/empleados/${item.path}`
-                  : "/empleados";
-              const href = selectedLocationId
-                ? `${pathname}?local=${encodeURIComponent(selectedLocationId)}`
-                : pathname;
-              return (
-                <Link
-                  aria-current={section === item.section ? "page" : undefined}
-                  href={href}
-                  key={item.section}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+            {employeeNavigation
+              .filter((item) => item.section !== "administration" || profile.canManageAllLocations)
+              .map((item) => {
+                const pathname = item.path.startsWith("/")
+                  ? item.path
+                  : item.path
+                    ? `/empleados/${item.path}`
+                    : "/empleados";
+                const href = selectedLocationId
+                  ? `${pathname}?local=${encodeURIComponent(selectedLocationId)}`
+                  : pathname;
+                return (
+                  <Link
+                    aria-current={section === item.section ? "page" : undefined}
+                    href={href}
+                    key={item.section}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
           </nav>
         )}
         {role !== "employee" && profile.canManageAllLocations && (

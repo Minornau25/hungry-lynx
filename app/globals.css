@@ -1606,10 +1606,9 @@ input {
 .portal-page-nav {
   min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 3px;
-  overflow-x: auto;
-  scrollbar-width: thin;
 }
 
 .portal-page-nav a {
