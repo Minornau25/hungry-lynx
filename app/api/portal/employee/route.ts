@@ -11,6 +11,7 @@ import {
 import { readJson } from "@/app/lib/auth";
 import { sendCommunityProposalEmbed } from "@/app/lib/discord";
 import { consumeRateLimit } from "@/app/lib/rate-limit";
+import products from "@/app/product-data";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,6 +19,10 @@ export const dynamic = "force-dynamic";
 function errorResponse(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
 }
+
+const servicePurchaseProducts = products.filter(
+  (product) => product.category === "Comida" || product.category === "Bebida",
+);
 
 async function getEmployeeProfile() {
   const profile = await getCurrentProfile();
@@ -43,7 +48,7 @@ export async function GET(request: Request) {
     const weekEnd = addCalendarDays(weekStart, 7);
     const url = new URL(request.url);
     const section = url.searchParams.get("section") ?? "home";
-    if (!["home", "documents", "calculator", "benefits", "fridge", "rascas", "timeclock"].includes(section)) {
+    if (!["home", "documents", "calculator", "benefits", "fridge", "rascas", "timeclock", "sams-sapd"].includes(section)) {
       return errorResponse("La sección del portal no es válida.");
     }
     const from = url.searchParams.get("from") ?? weekStart;
@@ -69,6 +74,7 @@ export async function GET(request: Request) {
     const loadFridge = section === "fridge";
     const loadRascas = section === "rascas";
     const loadTimeclock = section === "timeclock";
+    const loadServicePurchases = section === "sams-sapd";
     const loadEmployees = loadHome || loadFridge;
     const skippedQuery = Promise.resolve({ data: null, error: null });
     const [
@@ -81,6 +87,7 @@ export async function GET(request: Request) {
       fridgeResult,
       settlementsResult,
       suggestionsResult,
+      servicePurchasesResult,
     ] = await Promise.all([
       loadHome
         ? admin
@@ -152,6 +159,15 @@ export async function GET(request: Request) {
           .order("created_at", { ascending: false })
           .limit(100)
         : Promise.resolve({ data: [], error: null }),
+      loadServicePurchases
+        ? admin
+          .from("employee_service_purchases")
+          .select("id, department, badge_number, product_name, quantity, unit_price, created_at")
+          .eq("location_id", profile.location_id)
+          .eq("week_start", weekStart)
+          .order("created_at", { ascending: false })
+          .limit(1000)
+        : skippedQuery,
     ]);
 
     const results = [
@@ -164,6 +180,7 @@ export async function GET(request: Request) {
       fridgeResult,
       settlementsResult,
       suggestionsResult,
+      servicePurchasesResult,
     ];
     const failedResult = results.find((result) => result.error);
     if (failedResult?.error) {
@@ -259,6 +276,15 @@ export async function GET(request: Request) {
         summary: profile.canManageAllLocations ? fridgeSummary : [],
       },
       suggestions: suggestionsResult.data ?? [],
+      samsSapdPurchases: (servicePurchasesResult.data ?? []).map((purchase) => ({
+        id: purchase.id,
+        department: purchase.department,
+        badgeNumber: purchase.badge_number,
+        productName: purchase.product_name,
+        quantity: purchase.quantity,
+        unitPrice: Number(purchase.unit_price),
+        createdAt: purchase.created_at,
+      })),
     });
   } catch (error) {
     console.error(
@@ -356,27 +382,86 @@ export async function POST(request: Request) {
       const buyerName = typeof body.buyerName === "string"
         ? body.buyerName.normalize("NFC").trim().replace(/\s+/g, " ")
         : "";
+      const tickets = typeof body.tickets === "string" || typeof body.tickets === "number"
+        ? Number(body.tickets)
+        : NaN;
       if (buyerName.length < 2 || buyerName.length > 100) {
         return errorResponse("El nombre debe tener entre 2 y 100 caracteres.");
+      }
+      if (!Number.isInteger(tickets) || tickets < 1 || tickets > 10) {
+        return errorResponse("La cantidad de rascas debe ser un número del 1 al 10.");
       }
       const { data, error } = await admin.rpc("record_rasca_buyer", {
         p_employee_id: profile.id,
         p_location_id: profile.location_id,
         p_buyer_name: buyerName,
+        p_tickets: tickets,
       });
       if (error) {
-        const status = error.message.includes("maximum of 10") ? 409 : 503;
+        const status = error.message.includes("Daily maximum of 10 tickets reached") ? 409 : 503;
         if (status === 503) {
           console.error("[employee-portal] Rasca buyer recording failed:", error.message);
         }
         return errorResponse(
           status === 409
-            ? "Esa persona ya ha alcanzado el máximo de 10 rascas de hoy."
+            ? "Esa venta superaría el máximo de 10 rascas para esta persona hoy."
             : "No se pudo registrar la compra.",
           status,
         );
       }
       return NextResponse.json({ ok: true, buyer: Array.isArray(data) ? data[0] : data });
+    }
+
+    if (body.action === "service-purchase") {
+      const department = body.department;
+      const badgeNumber = typeof body.badgeNumber === "string"
+        ? body.badgeNumber.normalize("NFC").trim().replace(/\s+/g, " ")
+        : "";
+      const productId = typeof body.productId === "string" ? body.productId : "";
+      const quantity = typeof body.quantity === "string" || typeof body.quantity === "number"
+        ? Number(body.quantity)
+        : NaN;
+      const product = servicePurchaseProducts.find((item) => item.id === productId);
+
+      if (department !== "sams" && department !== "sapd") {
+        return errorResponse("El servicio seleccionado no es válido.");
+      }
+      if (!badgeNumber || badgeNumber.length > 30) {
+        return errorResponse("Introduce un número de placa de hasta 30 caracteres.");
+      }
+      if (!product) {
+        return errorResponse("Solo se pueden registrar productos de comida o bebida.");
+      }
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+        return errorResponse("La cantidad debe ser un número entre 1 y 100.");
+      }
+
+      const unitPrice = Number(product.price.replace(/[^\d.]/g, ""));
+      if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+        console.error(`[employee-portal] Invalid catalog price for ${product.id}.`);
+        return errorResponse("No se pudo validar el precio del producto.", 503);
+      }
+
+      const { data, error } = await admin
+        .from("employee_service_purchases")
+        .insert({
+          location_id: profile.location_id,
+          department,
+          badge_number: badgeNumber,
+          product_id: product.id,
+          product_name: product.name,
+          quantity,
+          unit_price: unitPrice,
+          week_start: getMadridWeekStart(),
+          created_by: profile.id,
+        })
+        .select("id")
+        .single();
+      if (error) {
+        console.error("[employee-portal] Service purchase recording failed:", error.message);
+        return errorResponse("No se pudo registrar la compra.", 503);
+      }
+      return NextResponse.json({ ok: true, purchaseId: data.id });
     }
 
     if (body.action === "suggestion") {

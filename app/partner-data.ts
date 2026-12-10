@@ -13,7 +13,17 @@ import vanillaLogo from "../images/logos-convenios/vanilla.png";
 import samsLogo from "../images/logos-convenios/sams.png";
 import sapdLogo from "../images/logos-convenios/sapd.png";
 
-const partners = [
+type Partner = {
+  id: string;
+  name: string;
+  validFrom: string;
+  initials: string;
+  image: typeof upnatomLogo;
+  active: boolean;
+  benefit?: string;
+};
+
+const partners: Partner[] = [
   {
     id: "upnatom",
     name: "Up-N-Atom",

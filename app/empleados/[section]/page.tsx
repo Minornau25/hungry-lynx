@@ -11,6 +11,7 @@ const routeSections = new Map<string, EmployeePortalSection>([
   ["nevera", "fridge"],
   ["rascas", "rascas"],
   ["fichajes", "timeclock"],
+  ["sams-sapd", "sams-sapd"],
   ["administracion", "administration"],
 ]);
 

@@ -168,7 +168,7 @@ const products = [
   },
   {
     id: "agua",
-    category: "Otros",
+    category: "Bebida",
     name: "Agua",
     description: "Agua mineral natural. Máximo 20 unidades por cliente.",
     price: "$50.00",

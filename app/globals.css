@@ -1579,7 +1579,10 @@ input {
 }
 
 .portal-topbar.has-employee-nav {
+  position: relative;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
+  min-height: 108px;
+  padding-bottom: 22px;
 }
 
 .portal-topbar.has-admin-nav {
@@ -1677,6 +1680,24 @@ input {
 
 .portal-signout:hover,
 .portal-all-locations:hover {
+  border-color: var(--pink);
+  color: var(--pink-bright);
+}
+
+.portal-clock-shortcut {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  padding: 6px 11px;
+  border: 1px solid rgb(255 11 120 / 45%);
+  border-radius: 7px;
+  background: rgb(255 11 120 / 8%);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.portal-clock-shortcut:hover {
   border-color: var(--pink);
   color: var(--pink-bright);
 }
@@ -2439,7 +2460,7 @@ button:focus-visible {
 .employee-module-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: 14px;
 }
 
@@ -2454,6 +2475,58 @@ button:focus-visible {
 
 .employee-module-card-wide {
   grid-column: 1 / -1;
+}
+
+.employee-service-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.employee-service-panel {
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid #30303b;
+  border-radius: 10px;
+  background: #101015;
+}
+
+.employee-service-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.employee-service-heading img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+}
+
+.employee-service-heading h4 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.employee-service-form {
+  margin-bottom: 12px;
+}
+
+.employee-service-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #292832;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.employee-service-total strong {
+  color: var(--cyan);
+  font-size: 15px;
 }
 
 .employee-working-list {
@@ -2822,6 +2895,7 @@ button:focus-visible {
 
 .employee-form input,
 .employee-form textarea,
+.employee-form select,
 .employee-module-card > input,
 .employee-calculator-controls select,
 .employee-date-filter input {
@@ -2844,6 +2918,7 @@ button:focus-visible {
 
 .employee-form input:focus,
 .employee-form textarea:focus,
+.employee-form select:focus,
 .employee-module-card > input:focus,
 .employee-calculator-controls select:focus,
 .employee-date-filter input:focus {
@@ -2968,14 +3043,12 @@ button:focus-visible {
   gap: 8px;
 }
 
-.employee-calculator-controls > div,
-.employee-rasca-form > div {
+.employee-calculator-controls > div {
   display: flex;
   gap: 8px;
 }
 
-.employee-calculator-controls select,
-.employee-rasca-form input {
+.employee-calculator-controls select {
   min-width: 0;
   flex: 1;
 }
@@ -3243,6 +3316,10 @@ button:focus-visible {
   }
 
   .employee-module-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .employee-service-grid {
     grid-template-columns: 1fr;
   }
 

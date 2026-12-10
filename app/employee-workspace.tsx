@@ -6,6 +6,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import combos from "./combo-data";
 import partners from "./partner-data";
 import products from "./product-data";
+import samsLogo from "../images/logos-convenios/sams.png";
+import sapdLogo from "../images/logos-convenios/sapd.png";
 
 type Announcement = {
   id: string;
@@ -25,6 +27,15 @@ type PortalData = {
   punches: { id: string; clock_in: string; clock_out: string | null }[];
   ranking: { employeeId: string; name: string; seconds: number }[];
   workingEmployees: { employeeId: string; name: string; clockIn: string }[];
+  samsSapdPurchases: {
+    id: string;
+    department: "sams" | "sapd";
+    badgeNumber: string;
+    productName: string;
+    quantity: number;
+    unitPrice: number;
+    createdAt: string;
+  }[];
   fridge: {
     weekStart: string;
     weekEnd: string;
@@ -50,6 +61,7 @@ export type EmployeePortalSection =
   | "fridge"
   | "rascas"
   | "timeclock"
+  | "sams-sapd"
   | "administration";
 
 type PortalResponse = PortalData | { error: string };
@@ -65,6 +77,10 @@ const priceableItems = [
   ...products.map((item) => ({ id: item.id, name: item.name, price: item.price })),
   ...combos.map((item) => ({ id: item.id, name: item.name, price: item.price })),
 ];
+
+const servicePurchaseProducts = products.filter(
+  (item) => item.category === "Comida" || item.category === "Bebida",
+);
 
 function isPortalData(value: PortalResponse): value is PortalData {
   return "today" in value;
@@ -466,10 +482,115 @@ export default function EmployeeWorkspace({
                   <div>
                     <h4>{partner.name}</h4>
                     <span>Convenio desde {partner.validFrom}</span>
-                    <p>Beneficio pendiente de confirmar.</p>
+                    <p>{partner.benefit?.trim() || "Beneficio pendiente de confirmar."}</p>
                   </div>
                 </article>
               ))}
+            </div>
+          </section>}
+
+          {section === "sams-sapd" && <section className="employee-module-card employee-module-card-wide" id="employee-sams-sapd">
+            <div className="employee-module-title">
+              <div>
+                <p className="eyebrow">REGISTRO SEMANAL · {formatDate(data.weekStart)} – {formatDate(data.weekEnd)}</p>
+                <h3>Compras SAMS &amp; SAPD</h3>
+                <p>Registra la placa y los productos de comida o bebida que se lleva cada persona.</p>
+              </div>
+            </div>
+            <div className="employee-service-grid">
+              {[
+                { id: "sams", name: "SAMS", logo: samsLogo },
+                { id: "sapd", name: "SAPD", logo: sapdLogo },
+              ].map((department) => {
+                const purchases = data.samsSapdPurchases.filter(
+                  (purchase) => purchase.department === department.id,
+                );
+                const total = purchases.reduce(
+                  (sum, purchase) => sum + purchase.unitPrice * purchase.quantity,
+                  0,
+                );
+
+                return (
+                  <article className="employee-service-panel" key={department.id}>
+                    <div className="employee-service-heading">
+                      <Image src={department.logo} alt="" width={54} height={54} />
+                      <h4>{department.name}</h4>
+                    </div>
+                    <form
+                      className="employee-form employee-service-form"
+                      onSubmit={(event) => void handleSubmit(
+                        event,
+                        "service-purchase",
+                        `Compra de ${department.name} registrada.`,
+                      )}
+                    >
+                      <input name="department" type="hidden" value={department.id} />
+                      <label htmlFor={`${department.id}-badge`}>Número de placa</label>
+                      <input
+                        id={`${department.id}-badge`}
+                        name="badgeNumber"
+                        autoComplete="off"
+                        maxLength={30}
+                        required
+                      />
+                      <label htmlFor={`${department.id}-product`}>Producto</label>
+                      <select
+                        id={`${department.id}-product`}
+                        name="productId"
+                        defaultValue={servicePurchaseProducts[0]?.id ?? ""}
+                        required
+                      >
+                        {servicePurchaseProducts.map((product) => (
+                          <option key={product.id} value={product.id}>
+                            {product.name} · {product.price}
+                          </option>
+                        ))}
+                      </select>
+                      <label htmlFor={`${department.id}-quantity`}>Cantidad</label>
+                      <input
+                        id={`${department.id}-quantity`}
+                        name="quantity"
+                        type="number"
+                        min={1}
+                        max={100}
+                        defaultValue={1}
+                        required
+                      />
+                      <button
+                        className="employee-button"
+                        disabled={busy === "service-purchase"}
+                        type="submit"
+                      >
+                        {busy === "service-purchase" ? "Guardando…" : "Añadir compra"}
+                      </button>
+                    </form>
+                    <div className="employee-service-total">
+                      <span>Total de la semana</span>
+                      <strong>{formatMoney(total)}</strong>
+                    </div>
+                    <div className="employee-table-scroll">
+                      <table className="employee-table">
+                        <thead>
+                          <tr><th>Placa</th><th>Producto</th><th>Ud.</th><th>Importe</th></tr>
+                        </thead>
+                        <tbody>
+                          {purchases.map((purchase) => (
+                            <tr key={purchase.id}>
+                              <td>{purchase.badgeNumber}</td>
+                              <td>{purchase.productName}</td>
+                              <td>{purchase.quantity}</td>
+                              <td>{formatMoney(purchase.unitPrice * purchase.quantity)}</td>
+                            </tr>
+                          ))}
+                          {!purchases.length && (
+                            <tr><td colSpan={4}>Todavía no hay compras esta semana.</td></tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </section>}
 
@@ -566,22 +687,28 @@ export default function EmployeeWorkspace({
             )}
           </section>}
 
-          {section === "rascas" && <section className="employee-module-card" id="employee-rascas">
+          {section === "rascas" && <section className="employee-module-card employee-module-card-wide" id="employee-rascas">
             <div className="employee-module-title">
               <div>
                 <p className="eyebrow">REGISTRO DE HOY · {formatDate(data.today)}</p>
                 <h3>Compradores de rascas</h3>
-                <p>Máximo de 10 rascas por persona al día.</p>
+                <p>Máximo acumulado de 10 rascas por persona al día.</p>
               </div>
             </div>
             <form className="employee-form employee-rasca-form" onSubmit={(event) => void handleSubmit(event, "rasca", "Compra registrada.")}>
               <label htmlFor="rasca-buyer-name">Nombre del comprador</label>
-              <div>
-                <input id="rasca-buyer-name" name="buyerName" minLength={2} maxLength={100} required />
-                <button className="employee-button" disabled={busy === "rasca"} type="submit">
-                  {busy === "rasca" ? "Guardando…" : "Añadir 1 rasca"}
-                </button>
-              </div>
+              <input id="rasca-buyer-name" name="buyerName" minLength={2} maxLength={100} required />
+              <label htmlFor="rasca-tickets">Cantidad vendida</label>
+              <select id="rasca-tickets" name="tickets" defaultValue="1">
+                {Array.from({ length: 10 }, (_, index) => index + 1).map((quantity) => (
+                  <option key={quantity} value={quantity}>
+                    {quantity} {quantity === 1 ? "rasca" : "rascas"}
+                  </option>
+                ))}
+              </select>
+              <button className="employee-button" disabled={busy === "rasca"} type="submit">
+                {busy === "rasca" ? "Guardando…" : "Registrar venta"}
+              </button>
             </form>
             <label className="employee-search-label" htmlFor="rasca-search">Buscar por nombre</label>
             <input id="rasca-search" value={rascaSearch} onChange={(event) => setRascaSearch(event.target.value)} placeholder="Escribe para filtrar…" />

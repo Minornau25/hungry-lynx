@@ -24,7 +24,7 @@ const employeeNavigation: {
   { label: "Convenios", path: "convenios", section: "benefits" },
   { label: "Nevera", path: "nevera", section: "fridge" },
   { label: "Rascas", path: "rascas", section: "rascas" },
-  { label: "Fichajes", path: "fichajes", section: "timeclock" },
+  { label: "SAMS & SAPD", path: "sams-sapd", section: "sams-sapd" },
   { label: "Administración", path: "/administracion", section: "administration" },
 ];
 
@@ -188,6 +188,11 @@ export default async function PortalHome({
         <form action="/api/auth/signout" method="post">
           <button className="portal-signout" type="submit">Cerrar sesión</button>
         </form>
+        {role === "employee" && (
+          <Link className="portal-clock-shortcut" href="/empleados/fichajes">
+            Fichajes
+          </Link>
+        )}
       </header>
 
       <div className="portal-content">

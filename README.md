@@ -33,13 +33,19 @@ clave `service_role` solo se utiliza en rutas de servidor.
    [`20261211000000_web_management.sql`](./supabase/migrations/20261211000000_web_management.sql)
    y
    [`20261212000000_public_website_content.sql`](./supabase/migrations/20261212000000_public_website_content.sql)
+   y
+   [`20261213000000_rasca_quantity.sql`](./supabase/migrations/20261213000000_rasca_quantity.sql)
+   y
+   [`20261214000000_sams_sapd_purchases.sql`](./supabase/migrations/20261214000000_sams_sapd_purchases.sql)
    desde el SQL Editor, siempre en ese orden. La segunda añade el username
    asignado por `/createuser`; la tercera crea los locales, fija a los
    empleados en `Hungry Lynx` y guarda el local asignado a cada colaborador en
    su invitación y perfil. La cuarta añade el nombre completo y las tablas
    protegidas de anuncios, sugerencias, consumos, compradores de rascas y
    fichajes. La quinta añade el acceso administrable al portal y su contenido;
-   la sexta permite leer ese contenido públicamente sin permisos de escritura.
+   la sexta permite leer ese contenido públicamente sin permisos de escritura;
+   la séptima registra varias rascas por comprador en una sola venta; la octava
+   guarda las compras semanales de SAMS y SAPD.
    Las invitaciones antiguas para colaboradores, creadas antes de asignarles un
    local, deben volver a emitirse.
 2. En **Authentication → URL Configuration**, configura el dominio web como
@@ -138,9 +144,10 @@ el catálogo público, convenios, registro alfabético de compradores de rascas
 semanal de lunes a domingo en hora de Madrid. Cada empleado puede anotar sus
 consumos de nevera: un 3x3 diario es gratis y cada 3x3 adicional cuesta $230.
 La directiva puede revisar los cierres semanales y marcar cuentas como pagadas.
-Los documentos de normativa, la guía de empleados, la guía de cocina y los
-beneficios de los convenios aparecen pendientes hasta que se faciliten sus
-contenidos oficiales; no se han inventado reglas ni descuentos.
+Los documentos de normativa, la guía de empleados y la guía de cocina aparecen
+pendientes hasta que se faciliten sus contenidos oficiales. Los beneficios de
+los convenios se editan en `app/partner-data.ts`, en la propiedad `benefit` de
+cada acuerdo; los que no tengan texto muestran que están pendientes de confirmar.
 
 El comando `/deleteuser` pide el miembro de Discord cuya cuenta del portal se
 eliminará. Usa los mismos roles autorizados que `/createuser`, borra la cuenta
