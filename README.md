@@ -54,7 +54,8 @@ clave `service_role` solo se utiliza en rutas de servidor.
    al servidor con los scopes `bot` y `applications.commands`, permiso para
    enviar mensajes al canal privado de auditoría y al canal de propuestas,
    sugerencias y convenios `1580385143892349109`, además de capacidad para
-   iniciar DMs.
+   iniciar DMs. Restringe el acceso a ese canal a las personas que deban revisar
+   los envíos; las sugerencias del personal se publican sin identidad.
    Activa Developer Mode en Discord y copia el ID del servidor y el de cada
    rol que podrá ejecutar `/createuser`. También configura los IDs de los roles
    `subjefe` y `jefe` para dar acceso de directiva a todos los locales. El

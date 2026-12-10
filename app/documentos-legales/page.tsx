@@ -79,10 +79,10 @@ export default function LegalDocumentsPage() {
             </p>
             <p>
               El portal del equipo cuenta con acceso mediante cuentas. El sitio
-              no utiliza herramientas propias de analítica o publicidad. Si se
-              habilitan otras funciones que recopilen datos, esta política se
-              actualizará para describir qué datos se utilizan, con qué
-              finalidad y cómo solicitar su acceso, rectificación o eliminación.
+              guarda las sugerencias del personal sin asociarlas a la cuenta
+              del empleado y las envía sin datos identificativos al canal de
+              Discord del equipo. No utiliza herramientas propias de analítica
+              o publicidad.
             </p>
             <p>
               Los enlaces a servicios externos, como Discord, llevan a

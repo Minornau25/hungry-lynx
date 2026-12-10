@@ -9,6 +9,8 @@ import {
   isCalendarDate,
 } from "@/app/lib/employee-portal";
 import { readJson } from "@/app/lib/auth";
+import { sendCommunityProposalEmbed } from "@/app/lib/discord";
+import { consumeRateLimit } from "@/app/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -382,6 +384,9 @@ export async function POST(request: Request) {
       if (suggestion.length < 10 || suggestion.length > 3000) {
         return errorResponse("La sugerencia debe tener entre 10 y 3000 caracteres.");
       }
+      if (!(await consumeRateLimit(request, "employee-suggestion", profile.id, 3, 3600))) {
+        return errorResponse("Has enviado varias sugerencias. Inténtalo de nuevo más tarde.", 429);
+      }
       const { error } = await admin.from("employee_suggestions").insert({
         location_id: profile.location_id,
         body: suggestion,
@@ -390,6 +395,26 @@ export async function POST(request: Request) {
         console.error("[employee-portal] Anonymous suggestion failed:", error.message);
         return errorResponse("No se pudo enviar la sugerencia.", 503);
       }
+
+      try {
+        await sendCommunityProposalEmbed({
+          title: "Sugerencia anónima del personal",
+          description: suggestion,
+          color: 0x22d3ee,
+          footer: { text: "Hungry Lynx · Buzón del personal" },
+          timestamp: new Date().toISOString(),
+        });
+      } catch (notificationError) {
+        console.error(
+          "[employee-portal] Suggestion saved but Discord notification failed:",
+          notificationError instanceof Error ? notificationError.message : "Unknown Discord error",
+        );
+        return NextResponse.json({
+          ok: true,
+          warning: "La sugerencia se guardó en el portal, pero no se pudo enviar al canal de Discord.",
+        });
+      }
+
       return NextResponse.json({ ok: true });
     }
 

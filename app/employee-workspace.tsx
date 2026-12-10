@@ -177,12 +177,12 @@ export default function EmployeeWorkspace({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, ...fields }),
       });
-      const result = await response.json() as { error?: string };
+      const result = await response.json() as { error?: string; warning?: string };
       if (!response.ok) {
         setNotice(result.error ?? "No se pudo completar la operación.");
         return false;
       }
-      setNotice(successMessage);
+      setNotice(result.warning ?? successMessage);
       if (refresh) await loadData(clockFrom, clockTo, fridgeWeek || undefined);
       return true;
     } catch (error) {
@@ -337,7 +337,11 @@ export default function EmployeeWorkspace({
                 <h3>Sugerencias del personal</h3>
               </div>
             </div>
-            <p className="employee-hint">No se guarda tu usuario junto a la sugerencia. Solo la directiva puede leerlas.</p>
+            <p className="employee-hint">
+              Se guarda sin asociar tu usuario y se envía al canal del equipo
+              sin datos identificativos. Solo la directiva puede leerlas en el
+              portal.
+            </p>
             <form className="employee-form" onSubmit={(event) => void handleSubmit(event, "suggestion", "Sugerencia enviada de forma anónima.")}>
               <label htmlFor="employee-suggestion">¿Qué podemos mejorar?</label>
               <textarea id="employee-suggestion" name="body" minLength={10} maxLength={3000} rows={4} required />
