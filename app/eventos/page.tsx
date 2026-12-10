@@ -1,6 +1,6 @@
 import Link from "next/link";
 import events from "../event-data";
-import InactiveForm from "../inactive-form";
+import EventProposalForm from "../event-proposal-form";
 import SiteNavigation from "../site-navigation";
 import { getWebsiteList } from "../lib/website-content";
 
@@ -109,11 +109,10 @@ export default async function EventsPage() {
             <p className="eyebrow">¿TIENES UNA IDEA?</p>
             <h2 id="event-proposal-title">Propón un evento.</h2>
             <p>
-              Cuéntanos tu propuesta y la tendremos en cuenta cuando el
-              formulario esté disponible.
+              Envíanos tu idea y el equipo la revisará para próximos eventos.
             </p>
           </div>
-          <InactiveForm type="event" />
+          <EventProposalForm />
         </section>
 
         <div className="community-back section-wrap">

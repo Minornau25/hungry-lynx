@@ -52,7 +52,8 @@ clave `service_role` solo se utiliza en rutas de servidor.
 3. En Discord Developer Portal, configura la aplicación y el bot. Copia el
    Application ID y Public Key desde **General Information**; invita el bot
    al servidor con los scopes `bot` y `applications.commands`, permiso para
-   enviar mensajes al canal privado de auditoría y capacidad para iniciar DMs.
+   enviar mensajes al canal privado de auditoría y al canal de propuestas de
+   eventos `1580385143892349109`, además de capacidad para iniciar DMs.
    Activa Developer Mode en Discord y copia el ID del servidor y el de cada
    rol que podrá ejecutar `/createuser`. También configura los IDs de los roles
    `subjefe` y `jefe` para dar acceso de directiva a todos los locales. El

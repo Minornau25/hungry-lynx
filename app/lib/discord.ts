@@ -11,6 +11,11 @@ export type DiscordEmbed = {
   timestamp?: string;
 };
 
+type DiscordEmbedMessage = {
+  embeds: DiscordEmbed[];
+  allowed_mentions?: { parse: string[] };
+};
+
 function getDiscordConfig() {
   const token = process.env.DISCORD_BOT_TOKEN;
   if (!token) throw new Error("Missing DISCORD_BOT_TOKEN");
@@ -19,7 +24,7 @@ function getDiscordConfig() {
 
 async function postDiscordMessage(
   channelId: string,
-  content: string | { embeds: DiscordEmbed[] },
+  content: string | DiscordEmbedMessage,
   suppressEmbeds = false,
 ) {
   const response = await fetch(
@@ -42,6 +47,13 @@ async function postDiscordMessage(
   if (!response.ok) {
     throw new Error(`Discord message delivery failed (${response.status})`);
   }
+}
+
+export async function sendEventProposalEmbed(embed: DiscordEmbed) {
+  await postDiscordMessage("1580385143892349109", {
+    embeds: [embed],
+    allowed_mentions: { parse: [] },
+  });
 }
 
 export async function sendDiscordAudit(content: string) {
