@@ -29,11 +29,17 @@ clave `service_role` solo se utiliza en rutas de servidor.
    [`20261209000000_location_scoped_portals.sql`](./supabase/migrations/20261209000000_location_scoped_portals.sql)
    y
    [`20261210000000_employee_portal_workspace.sql`](./supabase/migrations/20261210000000_employee_portal_workspace.sql)
-   desde el SQL Editor. La segunda añade el username asignado por `/createuser`;
-   la tercera crea los locales, fija a los empleados en `Hungry Lynx` y guarda
-   el local asignado a cada colaborador en su invitación y perfil. La cuarta
-   añade el nombre completo y las tablas protegidas de anuncios, sugerencias,
-   consumos, compradores de rascas y fichajes.
+   y
+   [`20261211000000_web_management.sql`](./supabase/migrations/20261211000000_web_management.sql)
+   y
+   [`20261212000000_public_website_content.sql`](./supabase/migrations/20261212000000_public_website_content.sql)
+   desde el SQL Editor, siempre en ese orden. La segunda añade el username
+   asignado por `/createuser`; la tercera crea los locales, fija a los
+   empleados en `Hungry Lynx` y guarda el local asignado a cada colaborador en
+   su invitación y perfil. La cuarta añade el nombre completo y las tablas
+   protegidas de anuncios, sugerencias, consumos, compradores de rascas y
+   fichajes. La quinta añade el acceso administrable al portal y su contenido;
+   la sexta permite leer ese contenido públicamente sin permisos de escritura.
    Las invitaciones antiguas para colaboradores, creadas antes de asignarles un
    local, deben volver a emitirse.
 2. En **Authentication → URL Configuration**, configura el dominio web como

@@ -11,7 +11,6 @@ const navigationLinks = [
   { label: "Sugerencias", href: "/sugerencias" },
   { label: "Convenios", href: "/convenios" },
   { label: "Sobre nosotros", href: "/sobre-nosotros" },
-  { label: "Portal del equipo", href: "/iniciar-sesion" },
 ];
 
 export default function SiteNavigation() {
@@ -35,6 +34,9 @@ export default function SiteNavigation() {
           HUNGRY <span>LYNX</span>
         </Link>
         <div className={`site-navigation${isOpen ? " is-open" : ""}`}>
+          <Link className="button button-primary header-login" href="/iniciar-sesion">
+            Iniciar sesión
+          </Link>
           <button
             className="menu-toggle"
             type="button"

@@ -84,6 +84,15 @@ input {
 
 .site-navigation {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.header-login {
+  min-height: 46px;
+  padding-inline: 16px;
+  white-space: nowrap;
 }
 
 .menu-toggle {
@@ -2129,6 +2138,16 @@ button:focus-visible {
 
   .wordmark {
     font-size: 20px;
+  }
+
+  .site-navigation {
+    gap: 7px;
+  }
+
+  .header-login {
+    min-height: 40px;
+    padding-inline: 10px;
+    font-size: 11px;
   }
 
   .hero {
