@@ -13,6 +13,7 @@ import billeteraImage from "../images/products/billetera.png";
 import bolsapapelImage from "../images/products/bolsa-de-papel.png";
 import botevacioImage from "../images/products/bote-vacio.png";
 import rascayganaImage from "../images/products/rasca-y-gana-lynx.png";
+import aguaImage from "../images/products/agua.png";
 
 const products = [
   {
@@ -163,6 +164,16 @@ const products = [
     price: "$4.00",
     icon: "🗑️",
     image: botevacioImage,
+    rarity: null,
+  },
+  {
+    id: "agua",
+    category: "Otros",
+    name: "Agua",
+    description: "Agua mineral natural. Máximo 20 unidades por cliente.",
+    price: "$50.00",
+    icon: "💧",
+    image: aguaImage,
     rarity: null,
   },
 ];
