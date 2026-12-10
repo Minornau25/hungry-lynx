@@ -157,10 +157,17 @@ export default function EmployeeWorkspace({
   useEffect(() => {
     if (section !== "home") return;
 
+    const refreshAfterClockChange = () => {
+      void loadData();
+    };
+    window.addEventListener("employee-clock-changed", refreshAfterClockChange);
     const timer = window.setInterval(() => {
       void loadData();
     }, 60_000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.removeEventListener("employee-clock-changed", refreshAfterClockChange);
+      window.clearInterval(timer);
+    };
   }, [loadData, section]);
 
   const submitAction = useCallback(async (

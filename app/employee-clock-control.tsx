@@ -81,6 +81,7 @@ export default function EmployeeClockControl({
         setClockOut(result.clockOut);
       }
       setNow(Date.now());
+      window.dispatchEvent(new Event("employee-clock-changed"));
     } catch (requestError) {
       console.error("[employee-clock-control] Could not update service status:", requestError);
       setError("No se pudo conectar con el portal. Inténtalo de nuevo.");
