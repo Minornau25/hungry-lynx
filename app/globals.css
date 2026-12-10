@@ -1684,24 +1684,6 @@ input {
   color: var(--pink-bright);
 }
 
-.portal-clock-shortcut {
-  position: absolute;
-  right: 0;
-  bottom: 4px;
-  padding: 6px 11px;
-  border: 1px solid rgb(255 11 120 / 45%);
-  border-radius: 7px;
-  background: rgb(255 11 120 / 8%);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 800;
-}
-
-.portal-clock-shortcut:hover {
-  border-color: var(--pink);
-  color: var(--pink-bright);
-}
-
 .portal-content {
   width: min(1120px, 100%);
   margin: 0 auto;
@@ -1735,6 +1717,30 @@ input {
 
 .portal-hero-content {
   min-width: 0;
+}
+
+.portal-employee-greeting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+
+.portal-clock-consult-link {
+  padding: 9px 13px;
+  border: 1px solid rgb(255 11 120 / 45%);
+  border-radius: 8px;
+  background: rgb(255 11 120 / 8%);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+}
+
+.portal-clock-consult-link:hover {
+  border-color: var(--pink);
+  background: rgb(255 11 120 / 14%);
+  color: var(--pink-bright);
 }
 
 .portal-hero > div:first-child > p:last-child {
@@ -3094,6 +3100,34 @@ button:focus-visible {
   background: #222129;
   color: #fff;
   cursor: pointer;
+}
+
+.employee-quantity button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.employee-quantity input {
+  width: 46px;
+  min-height: 31px;
+  padding: 4px;
+  border: 1px solid #484650;
+  border-radius: 6px;
+  background: #0c0c10;
+  color: #fff;
+  font: inherit;
+  text-align: center;
+  appearance: textfield;
+}
+
+.employee-quantity input::-webkit-inner-spin-button,
+.employee-quantity input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.employee-rasca-quantity {
+  justify-self: start;
 }
 
 .employee-calculator-total {

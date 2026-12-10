@@ -12,6 +12,7 @@ import { readJson } from "@/app/lib/auth";
 import { sendCommunityProposalEmbed } from "@/app/lib/discord";
 import { consumeRateLimit } from "@/app/lib/rate-limit";
 import products from "@/app/product-data";
+import combos from "@/app/combo-data";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,9 +21,12 @@ function errorResponse(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
 }
 
-const servicePurchaseProducts = products.filter(
-  (product) => product.category === "Comida" || product.category === "Bebida",
-);
+const servicePurchaseItems = [
+  ...products
+    .filter((product) => product.category === "Comida" || product.category === "Bebida")
+    .map(({ id, name, price }) => ({ id, name, price })),
+  ...combos.map(({ id, name, price }) => ({ id, name, price })),
+];
 
 async function getEmployeeProfile() {
   const profile = await getCurrentProfile();
@@ -400,12 +404,16 @@ export async function POST(request: Request) {
       if (error) {
         const status = error.message.includes("Daily maximum of 10 tickets reached") ? 409 : 503;
         if (status === 503) {
-          console.error("[employee-portal] Rasca buyer recording failed:", error.message);
+          console.error("[employee-portal] Rasca buyer recording failed:", error.code, error.message);
         }
+        const quantityFunctionUnavailable = error.code === "PGRST202" ||
+          (error.code === "42883" && error.message.includes("record_rasca_buyer"));
         return errorResponse(
           status === 409
             ? "Esa venta superaría el máximo de 10 rascas para esta persona hoy."
-            : "No se pudo registrar la compra.",
+            : quantityFunctionUnavailable
+              ? "Supabase no tiene disponible la función actualizada de rascas. Aplica la migración 20261213000000_rasca_quantity.sql y vuelve a intentarlo."
+              : "No se pudo registrar la compra.",
           status,
         );
       }
@@ -417,11 +425,7 @@ export async function POST(request: Request) {
       const badgeNumber = typeof body.badgeNumber === "string"
         ? body.badgeNumber.normalize("NFC").trim().replace(/\s+/g, " ")
         : "";
-      const productId = typeof body.productId === "string" ? body.productId : "";
-      const quantity = typeof body.quantity === "string" || typeof body.quantity === "number"
-        ? Number(body.quantity)
-        : NaN;
-      const product = servicePurchaseProducts.find((item) => item.id === productId);
+      const submittedItems = body.items;
 
       if (department !== "sams" && department !== "sapd") {
         return errorResponse("El servicio seleccionado no es válido.");
@@ -429,39 +433,80 @@ export async function POST(request: Request) {
       if (!badgeNumber || badgeNumber.length > 30) {
         return errorResponse("Introduce un número de placa de hasta 30 caracteres.");
       }
-      if (!product) {
-        return errorResponse("Solo se pueden registrar productos de comida o bebida.");
+      if (
+        !Array.isArray(submittedItems) ||
+        submittedItems.length < 1 ||
+        submittedItems.length > servicePurchaseItems.length
+      ) {
+        return errorResponse("Añade al menos un producto o combo antes de confirmar la compra.");
       }
-      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
-        return errorResponse("La cantidad debe ser un número entre 1 y 100.");
+      const locationId = profile.location_id;
+      if (!locationId) {
+        return errorResponse("Tu cuenta no tiene un local asignado.", 403);
       }
+      const purchaseWeekStart = getMadridWeekStart();
 
-      const unitPrice = Number(product.price.replace(/[^\d.]/g, ""));
-      if (!Number.isFinite(unitPrice) || unitPrice < 0) {
-        console.error(`[employee-portal] Invalid catalog price for ${product.id}.`);
-        return errorResponse("No se pudo validar el precio del producto.", 503);
-      }
+      const purchaseRows: {
+        location_id: string;
+        department: "sams" | "sapd";
+        badge_number: string;
+        product_id: string;
+        product_name: string;
+        quantity: number;
+        unit_price: number;
+        week_start: string;
+        created_by: string;
+      }[] = [];
+      const seenProducts = new Set<string>();
 
-      const { data, error } = await admin
-        .from("employee_service_purchases")
-        .insert({
-          location_id: profile.location_id,
+      for (const submittedItem of submittedItems as unknown[]) {
+        if (
+          typeof submittedItem !== "object" ||
+          submittedItem === null ||
+          Array.isArray(submittedItem)
+        ) {
+          return errorResponse("La lista de productos no es válida.");
+        }
+
+        const item = submittedItem as Record<string, unknown>;
+        const productId = typeof item.productId === "string" ? item.productId : "";
+        const quantity = typeof item.quantity === "number" ? item.quantity : NaN;
+        const product = servicePurchaseItems.find((candidate) => candidate.id === productId);
+        if (!product || seenProducts.has(productId)) {
+          return errorResponse("La compra contiene un producto no válido o repetido.");
+        }
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+          return errorResponse("Cada cantidad debe ser un número entre 1 y 100.");
+        }
+
+        const unitPrice = Number(product.price.replace(/[^\d.]/g, ""));
+        if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+          console.error(`[employee-portal] Invalid catalog price for ${product.id}.`);
+          return errorResponse("No se pudo validar el precio de un producto.", 503);
+        }
+
+        seenProducts.add(productId);
+        purchaseRows.push({
+          location_id: locationId,
           department,
           badge_number: badgeNumber,
           product_id: product.id,
           product_name: product.name,
           quantity,
           unit_price: unitPrice,
-          week_start: getMadridWeekStart(),
+          week_start: purchaseWeekStart,
           created_by: profile.id,
-        })
-        .select("id")
-        .single();
+        });
+      }
+
+      const { error } = await admin
+        .from("employee_service_purchases")
+        .insert(purchaseRows);
       if (error) {
         console.error("[employee-portal] Service purchase recording failed:", error.message);
         return errorResponse("No se pudo registrar la compra.", 503);
       }
-      return NextResponse.json({ ok: true, purchaseId: data.id });
+      return NextResponse.json({ ok: true, lineCount: purchaseRows.length });
     }
 
     if (body.action === "suggestion") {

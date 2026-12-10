@@ -188,24 +188,26 @@ export default async function PortalHome({
         <form action="/api/auth/signout" method="post">
           <button className="portal-signout" type="submit">Cerrar sesión</button>
         </form>
-        {role === "employee" && (
-          <Link className="portal-clock-shortcut" href="/empleados/fichajes">
-            Fichajes
-          </Link>
-        )}
       </header>
 
       <div className="portal-content">
         <section className={`portal-hero${role === "employee" ? " portal-hero-employee" : ""}`}>
           <div className="portal-hero-content">
             <p className="eyebrow">PORTAL DE {portalLabel}</p>
-            <h1>
-              {showAllLocations
-                ? `Hola, ${profile.display_name ?? profile.username}.`
-                : role === "employee"
+            {role === "employee" ? (
+              <div className="portal-employee-greeting">
+                <h1>Hola, {profile.display_name ?? profile.username}.</h1>
+                <Link className="portal-clock-consult-link" href="/empleados/fichajes">
+                  Consultar fichajes
+                </Link>
+              </div>
+            ) : (
+              <h1>
+                {showAllLocations
                   ? `Hola, ${profile.display_name ?? profile.username}.`
                   : `Bienvenido a ${locationLabel}.`}
-            </h1>
+              </h1>
+            )}
             {role === "employee" && profile.location_id ? (
               <EmployeeClockControl
                 initialOpenPunch={initialOpenPunch}
