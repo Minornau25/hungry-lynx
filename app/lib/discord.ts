@@ -49,7 +49,7 @@ async function postDiscordMessage(
   }
 }
 
-export async function sendEventProposalEmbed(embed: DiscordEmbed) {
+export async function sendCommunityProposalEmbed(embed: DiscordEmbed) {
   await postDiscordMessage("1580385143892349109", {
     embeds: [embed],
     allowed_mentions: { parse: [] },

@@ -904,7 +904,7 @@ input {
 }
 
 .inactive-form,
-.event-proposal-form {
+.proposal-form {
   width: min(100%, 390px);
   flex: 0 0 auto;
   display: flex;
@@ -932,8 +932,8 @@ input {
 
 .inactive-form input,
 .inactive-form textarea,
-.event-proposal-form input,
-.event-proposal-form textarea {
+.proposal-form input,
+.proposal-form textarea {
   width: 100%;
   min-height: 42px;
   padding: 10px 11px;
@@ -946,7 +946,7 @@ input {
   resize: vertical;
 }
 
-.event-proposal-form label {
+.proposal-form label {
   margin-top: 5px;
   color: var(--yellow);
   font-size: 10px;
@@ -954,12 +954,12 @@ input {
   letter-spacing: 0.6px;
 }
 
-.event-proposal-form textarea {
+.proposal-form textarea {
   min-height: 110px;
 }
 
-.event-proposal-form input:focus-visible,
-.event-proposal-form textarea:focus-visible {
+.proposal-form input:focus-visible,
+.proposal-form textarea:focus-visible {
   border-color: var(--pink);
   box-shadow: 0 0 0 3px rgb(255 11 120 / 16%);
   outline: none;

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import InactiveForm from "../inactive-form";
+import SuggestionForm from "../suggestion-form";
 import SiteNavigation from "../site-navigation";
 
 export const metadata = {
@@ -29,11 +29,10 @@ export default function SuggestionsPage() {
             <p className="eyebrow">AYÚDANOS A MEJORAR</p>
             <h2 id="suggestion-form-title">Queremos escucharte.</h2>
             <p>
-              Deja tu sugerencia en el formulario. La opción de envío estará
-              disponible próximamente.
+              Comparte una idea para ayudar a que Hungry Lynx siga mejorando.
             </p>
           </div>
-          <InactiveForm type="suggestion" />
+          <SuggestionForm />
         </section>
 
         <div className="community-back section-wrap">

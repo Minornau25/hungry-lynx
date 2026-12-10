@@ -70,12 +70,12 @@ export default function LegalDocumentsPage() {
             <h2>Política de privacidad</h2>
             <p>
               El responsable del tratamiento es Logan Carter, titular de
-              Hungry Lynx. El formulario de propuestas de eventos envía el
-              título, la descripción, la fecha propuesta y, si los facilitas,
-              tu nombre y datos de contacto al canal de Discord del equipo para
-              valorar la propuesta. Discord procesa esos datos de acuerdo con
-              sus propias políticas. El formulario general de sugerencias no
-              está activo.
+              Hungry Lynx. Los formularios de eventos y sugerencias envían el
+              contenido de la propuesta y, si los facilitas, tu nombre y datos
+              de contacto al canal de Discord del equipo para su valoración.
+              En las propuestas de eventos también se envía la fecha
+              propuesta. Discord procesa esos datos de acuerdo con sus propias
+              políticas.
             </p>
             <p>
               El portal del equipo cuenta con acceso mediante cuentas. El sitio

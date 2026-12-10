@@ -54,7 +54,7 @@ export default function EventProposalForm() {
   }
 
   return (
-    <form className="event-proposal-form" onSubmit={handleSubmit}>
+    <form className="proposal-form" onSubmit={handleSubmit}>
       <label htmlFor="event-proposal-name">TU NOMBRE (OPCIONAL)</label>
       <input id="event-proposal-name" name="name" type="text" maxLength={80} />
       <label htmlFor="event-proposal-contact">CORREO O TELÉFONO (OPCIONAL)</label>

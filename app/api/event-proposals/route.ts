@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { sendEventProposalEmbed } from "@/app/lib/discord";
+import { sendCommunityProposalEmbed } from "@/app/lib/discord";
 import { consumeRateLimit } from "@/app/lib/rate-limit";
 import { readJson } from "@/app/lib/auth";
 
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       );
     }
 
-    await sendEventProposalEmbed({
+    await sendCommunityProposalEmbed({
       title: "Nueva propuesta de evento",
       color: 0xff0b78,
       fields: [
