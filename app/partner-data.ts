@@ -10,6 +10,8 @@ import pawnshopLogo from "../images/logos-convenios/pawnshop.png";
 import irishLogo from "../images/logos-convenios/irish.png";
 import bufetLogo from "../images/logos-convenios/bufete.png";
 import vanillaLogo from "../images/logos-convenios/vanilla.png";
+import samsLogo from "../images/logos-convenios/sams.png";
+import sapdLogo from "../images/logos-convenios/sapd.png";
 
 const partners = [
   {
@@ -106,6 +108,22 @@ const partners = [
     validFrom: "06/12/2026",
     initials: "12",
     image: growshopLogo,
+    active: true,
+  },
+  {
+    id: "sams",
+    name: "SAMS",
+    validFrom: "09/12/2026",
+    initials: "13",
+    image: samsLogo,
+    active: true,
+  },
+  {
+    id: "sapd",
+    name: "SAPD",
+    validFrom: "09/12/2026",
+    initials: "14",
+    image: sapdLogo,
     active: true,
   },
 ];
