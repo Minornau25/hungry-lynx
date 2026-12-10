@@ -1721,14 +1721,18 @@ input {
 
 .portal-clock-consult-link {
   display: inline-flex;
-  margin-top: 14px;
-  padding: 9px 13px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0 15px;
   border: 1px solid rgb(255 11 120 / 45%);
   border-radius: 8px;
   background: rgb(255 11 120 / 8%);
   color: #fff;
   font-size: 10px;
   font-weight: 800;
+  white-space: nowrap;
   transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
 }
 
@@ -1757,6 +1761,19 @@ input {
   align-items: center;
   gap: 14px 18px;
   margin-top: 20px;
+}
+
+.portal-employee-service-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.portal-employee-service-row .employee-clock-control {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-top: 0;
 }
 
 .employee-clock-button {
@@ -2375,6 +2392,14 @@ button:focus-visible {
     gap: 22px;
     margin-top: 24px;
     padding: 27px 23px;
+  }
+
+  .portal-employee-service-row {
+    flex-wrap: wrap;
+  }
+
+  .portal-employee-service-row .employee-clock-control {
+    flex-basis: 100%;
   }
 
   .portal-location-badge {

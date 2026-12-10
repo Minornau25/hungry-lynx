@@ -204,15 +204,20 @@ export default async function PortalHome({
               </h1>
             )}
             {role === "employee" && profile.location_id ? (
-              <EmployeeClockControl
-                initialOpenPunch={initialOpenPunch}
-                initialNow={Date.now()}
-                lastClockOut={lastClockOut}
-              />
+              <div className="portal-employee-service-row">
+                <EmployeeClockControl
+                  initialOpenPunch={initialOpenPunch}
+                  initialNow={Date.now()}
+                  lastClockOut={lastClockOut}
+                />
+                <Link className="portal-clock-consult-link" href="/empleados/fichajes">
+                  Consultar fichajes
+                </Link>
+              </div>
             ) : (
               <p>{scopeDescription}</p>
             )}
-            {role === "employee" && (
+            {role === "employee" && !profile.location_id && (
               <Link className="portal-clock-consult-link" href="/empleados/fichajes">
                 Consultar fichajes
               </Link>
