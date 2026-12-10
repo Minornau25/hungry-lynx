@@ -863,7 +863,8 @@ input {
 }
 
 .contact-form input,
-.contact-form select {
+.contact-form select,
+.contact-form textarea {
   width: 100%;
   min-height: 42px;
   padding: 0 11px;
@@ -875,12 +876,19 @@ input {
   font-size: 12px;
 }
 
+.contact-form textarea {
+  min-height: 110px;
+  padding: 10px 11px;
+  resize: vertical;
+}
+
 .contact-form input::placeholder {
   color: #777580;
 }
 
 .contact-form input:focus-visible,
-.contact-form select:focus-visible {
+.contact-form select:focus-visible,
+.contact-form textarea:focus-visible {
   border-color: var(--pink);
   box-shadow: 0 0 0 3px rgb(255 11 120 / 16%);
 }
