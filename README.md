@@ -37,6 +37,8 @@ clave `service_role` solo se utiliza en rutas de servidor.
    [`20261213000000_rasca_quantity.sql`](./supabase/migrations/20261213000000_rasca_quantity.sql)
    y
    [`20261214000000_sams_sapd_purchases.sql`](./supabase/migrations/20261214000000_sams_sapd_purchases.sql)
+   y
+   [`20261215000000_rasca_and_sams_sapd_rollup.sql`](./supabase/migrations/20261215000000_rasca_and_sams_sapd_rollup.sql)
    desde el SQL Editor, siempre en ese orden. La segunda añade el username
    asignado por `/createuser`; la tercera crea los locales, fija a los
    empleados en `Hungry Lynx` y guarda el local asignado a cada colaborador en
@@ -45,7 +47,8 @@ clave `service_role` solo se utiliza en rutas de servidor.
    fichajes. La quinta añade el acceso administrable al portal y su contenido;
    la sexta permite leer ese contenido públicamente sin permisos de escritura;
    la séptima registra varias rascas por comprador en una sola venta; la octava
-   guarda las compras semanales de SAMS y SAPD.
+   guarda las compras semanales de SAMS y SAPD; la novena corrige la función
+   de rascas y suma en una misma línea las compras repetidas de SAMS y SAPD.
    Las invitaciones antiguas para colaboradores, creadas antes de asignarles un
    local, deben volver a emitirse.
 2. En **Authentication → URL Configuration**, configura el dominio web como

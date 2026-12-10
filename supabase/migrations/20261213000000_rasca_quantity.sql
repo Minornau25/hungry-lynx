@@ -12,6 +12,7 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
+#variable_conflict use_column
 declare
   madrid_day date := (now() at time zone 'Europe/Madrid')::date;
   clean_name text := regexp_replace(btrim(coalesce(p_buyer_name, '')), '[[:space:]]+', ' ', 'g');

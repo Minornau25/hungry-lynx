@@ -195,12 +195,7 @@ export default async function PortalHome({
           <div className="portal-hero-content">
             <p className="eyebrow">PORTAL DE {portalLabel}</p>
             {role === "employee" ? (
-              <div className="portal-employee-greeting">
-                <h1>Hola, {profile.display_name ?? profile.username}.</h1>
-                <Link className="portal-clock-consult-link" href="/empleados/fichajes">
-                  Consultar fichajes
-                </Link>
-              </div>
+              <h1>Hola, {profile.display_name ?? profile.username}.</h1>
             ) : (
               <h1>
                 {showAllLocations
@@ -216,6 +211,11 @@ export default async function PortalHome({
               />
             ) : (
               <p>{scopeDescription}</p>
+            )}
+            {role === "employee" && (
+              <Link className="portal-clock-consult-link" href="/empleados/fichajes">
+                Consultar fichajes
+              </Link>
             )}
           </div>
           {role !== "employee" && (

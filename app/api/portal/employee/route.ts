@@ -166,7 +166,7 @@ export async function GET(request: Request) {
       loadServicePurchases
         ? admin
           .from("employee_service_purchases")
-          .select("id, department, badge_number, product_name, quantity, unit_price, created_at")
+          .select("id, department, badge_number, product_name, quantity, line_total, created_at")
           .eq("location_id", profile.location_id)
           .eq("week_start", weekStart)
           .order("created_at", { ascending: false })
@@ -286,7 +286,7 @@ export async function GET(request: Request) {
         badgeNumber: purchase.badge_number,
         productName: purchase.product_name,
         quantity: purchase.quantity,
-        unitPrice: Number(purchase.unit_price),
+        lineTotal: Number(purchase.line_total),
         createdAt: purchase.created_at,
       })),
     });
@@ -408,12 +408,16 @@ export async function POST(request: Request) {
         }
         const quantityFunctionUnavailable = error.code === "PGRST202" ||
           (error.code === "42883" && error.message.includes("record_rasca_buyer"));
+        const ambiguousBuyerDate = error.code === "42702" &&
+          error.message.includes("buyer_date");
         return errorResponse(
           status === 409
             ? "Esa venta superaría el máximo de 10 rascas para esta persona hoy."
             : quantityFunctionUnavailable
               ? "Supabase no tiene disponible la función actualizada de rascas. Aplica la migración 20261213000000_rasca_quantity.sql y vuelve a intentarlo."
-              : "No se pudo registrar la compra.",
+              : ambiguousBuyerDate
+                ? "La función de rascas de Supabase necesita una corrección. Aplica la migración 20261215000000_rasca_and_sams_sapd_rollup.sql y vuelve a intentarlo."
+                : "No se pudo registrar la compra.",
           status,
         );
       }
@@ -444,18 +448,11 @@ export async function POST(request: Request) {
       if (!locationId) {
         return errorResponse("Tu cuenta no tiene un local asignado.", 403);
       }
-      const purchaseWeekStart = getMadridWeekStart();
-
-      const purchaseRows: {
-        location_id: string;
-        department: "sams" | "sapd";
-        badge_number: string;
-        product_id: string;
-        product_name: string;
+      const validatedItems: {
+        productId: string;
+        productName: string;
         quantity: number;
-        unit_price: number;
-        week_start: string;
-        created_by: string;
+        unitPrice: number;
       }[] = [];
       const seenProducts = new Set<string>();
 
@@ -486,27 +483,32 @@ export async function POST(request: Request) {
         }
 
         seenProducts.add(productId);
-        purchaseRows.push({
-          location_id: locationId,
-          department,
-          badge_number: badgeNumber,
-          product_id: product.id,
-          product_name: product.name,
+        validatedItems.push({
+          productId: product.id,
+          productName: product.name,
           quantity,
-          unit_price: unitPrice,
-          week_start: purchaseWeekStart,
-          created_by: profile.id,
+          unitPrice,
         });
       }
 
-      const { error } = await admin
-        .from("employee_service_purchases")
-        .insert(purchaseRows);
+      const { data, error } = await admin.rpc("record_employee_service_purchase_batch", {
+        p_employee_id: profile.id,
+        p_location_id: locationId,
+        p_department: department,
+        p_badge_number: badgeNumber.toLocaleUpperCase("es"),
+        p_items: validatedItems,
+      });
       if (error) {
-        console.error("[employee-portal] Service purchase recording failed:", error.message);
+        console.error("[employee-portal] Service purchase recording failed:", error.code, error.message);
+        if (error.code === "PGRST202" || error.code === "42883") {
+          return errorResponse(
+            "Supabase no tiene disponible la función de registro de compras. Aplica la migración 20261215000000_rasca_and_sams_sapd_rollup.sql.",
+            503,
+          );
+        }
         return errorResponse("No se pudo registrar la compra.", 503);
       }
-      return NextResponse.json({ ok: true, lineCount: purchaseRows.length });
+      return NextResponse.json({ ok: true, lineCount: data });
     }
 
     if (body.action === "suggestion") {

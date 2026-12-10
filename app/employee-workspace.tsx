@@ -33,7 +33,7 @@ type PortalData = {
     badgeNumber: string;
     productName: string;
     quantity: number;
-    unitPrice: number;
+    lineTotal: number;
     createdAt: string;
   }[];
   fridge: {
@@ -594,10 +594,7 @@ export default function EmployeeWorkspace({
                 const purchases = data.samsSapdPurchases.filter(
                   (purchase) => purchase.department === department.id,
                 );
-                const total = purchases.reduce(
-                  (sum, purchase) => sum + purchase.unitPrice * purchase.quantity,
-                  0,
-                );
+                const total = purchases.reduce((sum, purchase) => sum + purchase.lineTotal, 0);
                 const cartLines = Object.entries(serviceCarts[department.id]).flatMap(
                   ([productId, quantity]) => {
                     const item = servicePurchaseItemById.get(productId);
@@ -714,7 +711,7 @@ export default function EmployeeWorkspace({
                               <td>{purchase.badgeNumber}</td>
                               <td>{purchase.productName}</td>
                               <td>{purchase.quantity}</td>
-                              <td>{formatMoney(purchase.unitPrice * purchase.quantity)}</td>
+                              <td>{formatMoney(purchase.lineTotal)}</td>
                             </tr>
                           ))}
                           {!purchases.length && (
@@ -831,39 +828,45 @@ export default function EmployeeWorkspace({
               </div>
             </div>
             <form className="employee-form employee-rasca-form" onSubmit={(event) => void handleSubmit(event, "rasca", "Compra registrada.")}>
-              <label htmlFor="rasca-buyer-name">Nombre del comprador</label>
-              <input id="rasca-buyer-name" name="buyerName" minLength={2} maxLength={100} required />
-              <label htmlFor="rasca-tickets">Cantidad vendida</label>
-              <div className="employee-quantity employee-rasca-quantity">
-                <button
-                  aria-label="Restar una rasca"
-                  disabled={(Number(rascaQuantity) || 1) <= 1}
-                  onClick={() => setRascaQuantity((current) =>
-                    String(Math.max(1, (Number(current) || 1) - 1)))}
-                  type="button"
-                >
-                  −
-                </button>
-                <input
-                  id="rasca-tickets"
-                  name="tickets"
-                  type="number"
-                  min={1}
-                  max={10}
-                  step={1}
-                  value={rascaQuantity}
-                  onChange={(event) => setRascaQuantity(event.target.value)}
-                  required
-                />
-                <button
-                  aria-label="Añadir una rasca"
-                  disabled={Number(rascaQuantity) >= 10}
-                  onClick={() => setRascaQuantity((current) =>
-                    String(Math.min(10, (Number(current) || 1) + 1)))}
-                  type="button"
-                >
-                  +
-                </button>
+              <div className="employee-rasca-fields">
+                <div>
+                  <label htmlFor="rasca-buyer-name">Nombre del comprador</label>
+                  <input id="rasca-buyer-name" name="buyerName" minLength={2} maxLength={100} required />
+                </div>
+                <div>
+                  <label htmlFor="rasca-tickets">Cantidad vendida</label>
+                  <div className="employee-quantity employee-rasca-quantity">
+                    <button
+                      aria-label="Restar una rasca"
+                      disabled={(Number(rascaQuantity) || 1) <= 1}
+                      onClick={() => setRascaQuantity((current) =>
+                        String(Math.max(1, (Number(current) || 1) - 1)))}
+                      type="button"
+                    >
+                      −
+                    </button>
+                    <input
+                      id="rasca-tickets"
+                      name="tickets"
+                      type="number"
+                      min={1}
+                      max={10}
+                      step={1}
+                      value={rascaQuantity}
+                      onChange={(event) => setRascaQuantity(event.target.value)}
+                      required
+                    />
+                    <button
+                      aria-label="Añadir una rasca"
+                      disabled={Number(rascaQuantity) >= 10}
+                      onClick={() => setRascaQuantity((current) =>
+                        String(Math.min(10, (Number(current) || 1) + 1)))}
+                      type="button"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
               </div>
               <button className="employee-button" disabled={busy === "rasca"} type="submit">
                 {busy === "rasca" ? "Guardando…" : "Registrar venta"}

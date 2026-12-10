@@ -1719,14 +1719,9 @@ input {
   min-width: 0;
 }
 
-.portal-employee-greeting {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
-}
-
 .portal-clock-consult-link {
+  display: inline-flex;
+  margin-top: 14px;
   padding: 9px 13px;
   border: 1px solid rgb(255 11 120 / 45%);
   border-radius: 8px;
@@ -2519,6 +2514,10 @@ button:focus-visible {
   margin-bottom: 12px;
 }
 
+.employee-service-cart > .employee-button {
+  margin-bottom: 14px;
+}
+
 .employee-service-total {
   display: flex;
   align-items: center;
@@ -3127,7 +3126,12 @@ button:focus-visible {
 }
 
 .employee-rasca-quantity {
-  justify-self: start;
+  justify-self: stretch;
+  width: 100%;
+}
+
+.employee-rasca-quantity input {
+  flex: 1;
 }
 
 .employee-calculator-total {
@@ -3325,6 +3329,24 @@ button:focus-visible {
 
 .employee-rasca-form {
   margin-bottom: 12px;
+}
+
+.employee-rasca-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  align-items: end;
+  gap: 9px 16px;
+}
+
+.employee-rasca-fields > div {
+  display: grid;
+  gap: 7px;
+}
+
+.employee-rasca-fields label {
+  color: #d5d2dc;
+  font-size: 10px;
+  font-weight: 800;
 }
 
 .employee-date-filter {
