@@ -411,7 +411,7 @@ export default function EmployeeWorkspace({
             </div>
           </section>}
 
-          {section === "calculator" && <section className="employee-module-card" id="employee-calculator">
+          {section === "calculator" && <section className="employee-module-card employee-module-card-wide" id="employee-calculator">
             <div className="employee-module-title">
               <div>
                 <p className="eyebrow">PRECIOS DEL CATÁLOGO WEB</p>
