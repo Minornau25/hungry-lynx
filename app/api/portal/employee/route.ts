@@ -211,7 +211,6 @@ export async function GET(request: Request) {
         name: employee.display_name?.trim() || employee.username,
         seconds: rankingSeconds.get(employee.id) ?? 0,
       }))
-      .filter((employee) => employee.seconds > 0)
       .sort((left, right) => right.seconds - left.seconds || left.name.localeCompare(right.name, "es"));
     const workingEmployees = (workingPunchesResult.data ?? []).map((punch) => ({
       employeeId: punch.employee_id,
