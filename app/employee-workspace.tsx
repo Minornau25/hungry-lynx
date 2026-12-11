@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import type { FormEvent } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import combos from "./combo-data";
 import partners from "./partner-data";
 import products from "./product-data";
@@ -23,6 +23,7 @@ type PortalData = {
   employeeName: string;
   canManageAllLocations: boolean;
   announcements: Announcement[];
+  pendingAnnouncements: Announcement[];
   buyers: { id: string; buyer_name: string; tickets: number }[];
   punches: { id: string; clock_in: string; clock_out: string | null }[];
   ranking: { employeeId: string; name: string; seconds: number }[];
@@ -141,6 +142,8 @@ export default function EmployeeWorkspace({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [announcementReadError, setAnnouncementReadError] = useState("");
+  const [acknowledgingAnnouncementId, setAcknowledgingAnnouncementId] = useState<string | null>(null);
   const [rascaSearch, setRascaSearch] = useState("");
   const [clockFrom, setClockFrom] = useState("");
   const [clockTo, setClockTo] = useState("");
@@ -161,6 +164,8 @@ export default function EmployeeWorkspace({
     sams: servicePurchaseItems[0]?.id ?? "",
     sapd: servicePurchaseItems[0]?.id ?? "",
   });
+  const announcementReadButtonRef = useRef<HTMLButtonElement>(null);
+  const mandatoryAnnouncementDialogRef = useRef<HTMLElement>(null);
 
   const loadData = useCallback(async (from?: string, to?: string, week?: string) => {
     const params = new URLSearchParams();
@@ -196,6 +201,32 @@ export default function EmployeeWorkspace({
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  const activeMandatoryAnnouncement = data?.pendingAnnouncements[0] ?? null;
+  const activeMandatoryAnnouncementId = activeMandatoryAnnouncement?.id;
+
+  useEffect(() => {
+    if (!activeMandatoryAnnouncementId) return;
+
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const focusFrame = window.requestAnimationFrame(() => {
+      announcementReadButtonRef.current?.focus();
+    });
+
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      document.body.style.overflow = previousBodyOverflow;
+    };
+  }, [activeMandatoryAnnouncementId]);
+
+  useEffect(() => {
+    if (acknowledgingAnnouncementId) {
+      mandatoryAnnouncementDialogRef.current?.focus();
+    } else if (activeMandatoryAnnouncementId) {
+      announcementReadButtonRef.current?.focus();
+    }
+  }, [acknowledgingAnnouncementId, activeMandatoryAnnouncementId]);
 
   useEffect(() => {
     if (section !== "home") return;
@@ -246,6 +277,37 @@ export default function EmployeeWorkspace({
       setBusy(null);
     }
   }, [clockFrom, clockTo, fridgeWeek, loadData]);
+
+  async function acknowledgeAnnouncement(announcementId: string) {
+    setAcknowledgingAnnouncementId(announcementId);
+    setAnnouncementReadError("");
+    try {
+      const response = await fetch("/api/portal/employee", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "read-announcement", announcementId }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) {
+        setAnnouncementReadError(result.error ?? "No se pudo guardar la confirmación de lectura.");
+        return;
+      }
+
+      setData((current) => current
+        ? {
+          ...current,
+          pendingAnnouncements: current.pendingAnnouncements.filter(
+            (announcement) => announcement.id !== announcementId,
+          ),
+        }
+        : current);
+    } catch (error) {
+      console.error("[employee-workspace] Could not acknowledge announcement:", error);
+      setAnnouncementReadError("No se pudo conectar con el portal. Inténtalo de nuevo.");
+    } finally {
+      setAcknowledgingAnnouncementId(null);
+    }
+  }
 
   const filteredBuyers = useMemo(() => {
     const query = rascaSearch.trim().toLocaleLowerCase("es");
@@ -369,6 +431,54 @@ export default function EmployeeWorkspace({
 
   return (
     <section className="employee-workspace" aria-label="Espacio de trabajo del empleado">
+      {activeMandatoryAnnouncement && (
+        <div className="mandatory-announcement-backdrop">
+          <section
+            className="mandatory-announcement-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mandatory-announcement-title"
+            aria-describedby="mandatory-announcement-body"
+            ref={mandatoryAnnouncementDialogRef}
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" || event.key === "Tab") {
+                event.preventDefault();
+                if (acknowledgingAnnouncementId === activeMandatoryAnnouncement.id) {
+                  mandatoryAnnouncementDialogRef.current?.focus();
+                } else {
+                  announcementReadButtonRef.current?.focus();
+                }
+              }
+            }}
+          >
+            <p className="eyebrow">COMUNICACIÓN INTERNA · LECTURA OBLIGATORIA</p>
+            <h2 id="mandatory-announcement-title">{activeMandatoryAnnouncement.title}</h2>
+            <time dateTime={activeMandatoryAnnouncement.created_at}>
+              {formatDateTime(activeMandatoryAnnouncement.created_at)}
+            </time>
+            <p className="mandatory-announcement-body" id="mandatory-announcement-body">
+              {activeMandatoryAnnouncement.body}
+            </p>
+            {announcementReadError && (
+              <p className="mandatory-announcement-error" role="alert">
+                {announcementReadError}
+              </p>
+            )}
+            <button
+              className="employee-button mandatory-announcement-confirm"
+              disabled={acknowledgingAnnouncementId === activeMandatoryAnnouncement.id}
+              onClick={() => void acknowledgeAnnouncement(activeMandatoryAnnouncement.id)}
+              ref={announcementReadButtonRef}
+              type="button"
+            >
+              {acknowledgingAnnouncementId === activeMandatoryAnnouncement.id
+                ? "Guardando confirmación…"
+                : "Marcar como leído y continuar"}
+            </button>
+          </section>
+        </div>
+      )}
       {notice && <p className="employee-notice" role="status">{notice}</p>}
 
       {loading && !data ? (

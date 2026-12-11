@@ -83,6 +83,7 @@ export async function GET(request: Request) {
     const skippedQuery = Promise.resolve({ data: null, error: null });
     const [
       announcementsResult,
+      mandatoryAnnouncementsResult,
       buyersResult,
       ownPunchesResult,
       rankingResult,
@@ -101,6 +102,13 @@ export async function GET(request: Request) {
           .order("created_at", { ascending: false })
           .limit(30)
         : skippedQuery,
+      admin
+        .from("employee_announcements")
+        .select("id, title, body, created_at")
+        .eq("location_id", profile.location_id)
+        .eq("requires_acknowledgement", true)
+        .order("created_at", { ascending: true })
+        .limit(1000),
       loadRascas
         ? admin
           .from("rasca_daily_buyers")
@@ -174,8 +182,20 @@ export async function GET(request: Request) {
         : skippedQuery,
     ]);
 
+    const mandatoryAnnouncementIds = (mandatoryAnnouncementsResult.data ?? [])
+      .map((announcement) => announcement.id);
+    const announcementReadsResult = mandatoryAnnouncementIds.length
+      ? await admin
+        .from("employee_announcement_reads")
+        .select("announcement_id")
+        .eq("employee_id", profile.id)
+        .in("announcement_id", mandatoryAnnouncementIds)
+      : { data: [], error: null };
+
     const results = [
       announcementsResult,
+      mandatoryAnnouncementsResult,
+      announcementReadsResult,
       buyersResult,
       ownPunchesResult,
       rankingResult,
@@ -193,6 +213,11 @@ export async function GET(request: Request) {
     }
 
     const employees = employeesResult.data ?? [];
+    const readAnnouncementIds = new Set(
+      (announcementReadsResult.data ?? []).map((receipt) => receipt.announcement_id),
+    );
+    const pendingAnnouncements = (mandatoryAnnouncementsResult.data ?? [])
+      .filter((announcement) => !readAnnouncementIds.has(announcement.id));
     const employeeById = new Map(
       employees.map((employee) => [
         employee.id,
@@ -266,6 +291,7 @@ export async function GET(request: Request) {
       employeeName: profile.display_name?.trim() || profile.username,
       canManageAllLocations: profile.canManageAllLocations,
       announcements: announcementsResult.data ?? [],
+      pendingAnnouncements,
       buyers: buyersResult.data ?? [],
       punches: ownPunchesResult.data ?? [],
       ranking,
@@ -310,6 +336,40 @@ export async function POST(request: Request) {
     }
 
     const admin = createSupabaseAdmin();
+    if (body.action === "read-announcement") {
+      const announcementId = typeof body.announcementId === "string"
+        ? body.announcementId
+        : "";
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(announcementId)) {
+        return errorResponse("El anuncio seleccionado no es válido.");
+      }
+
+      const { data: announcement, error: announcementError } = await admin
+        .from("employee_announcements")
+        .select("id")
+        .eq("id", announcementId)
+        .eq("location_id", profile.location_id)
+        .eq("requires_acknowledgement", true)
+        .maybeSingle();
+      if (announcementError) {
+        console.error("[employee-portal] Could not verify announcement:", announcementError.message);
+        return errorResponse("No se pudo comprobar el anuncio.", 503);
+      }
+      if (!announcement) return errorResponse("El anuncio no está disponible para tu local.", 404);
+
+      const { error } = await admin
+        .from("employee_announcement_reads")
+        .upsert(
+          { announcement_id: announcement.id, employee_id: profile.id },
+          { onConflict: "announcement_id,employee_id", ignoreDuplicates: true },
+        );
+      if (error) {
+        console.error("[employee-portal] Could not acknowledge announcement:", error.message);
+        return errorResponse("No se pudo guardar la confirmación de lectura.", 503);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
     if (body.action === "clock-in") {
       const { data: settings, error: settingsError } = await admin
         .from("employee_portal_settings")
@@ -563,6 +623,7 @@ export async function POST(request: Request) {
         created_by: profile.id,
         title,
         body: announcementBody,
+        requires_acknowledgement: true,
       });
       if (error) {
         console.error("[employee-portal] Announcement creation failed:", error.message);
