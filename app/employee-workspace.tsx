@@ -252,11 +252,12 @@ export default function EmployeeWorkspace({
     >,
     successMessage: string,
     refresh = true,
+    endpoint = "/api/portal/employee",
   ) => {
     setBusy(action);
     setNotice("");
     try {
-      const response = await fetch("/api/portal/employee", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, ...fields }),
@@ -277,6 +278,32 @@ export default function EmployeeWorkspace({
       setBusy(null);
     }
   }, [clockFrom, clockTo, fridgeWeek, loadData]);
+
+  async function deleteAnnouncement(announcement: Announcement) {
+    if (!window.confirm(`¿Quieres eliminar el anuncio «${announcement.title}»? Esta acción no se puede deshacer.`)) {
+      return;
+    }
+
+    await submitAction(
+      "delete-record",
+      { resource: "announcements", id: announcement.id },
+      "Anuncio eliminado.",
+      true,
+      "/api/admin/portal",
+    );
+  }
+
+  async function stopEmployeeClock(employee: PortalData["workingEmployees"][number]) {
+    if (!window.confirm(`¿Quieres cerrar el fichaje de ${employee.name}?`)) return;
+
+    await submitAction(
+      "clock-out",
+      { employeeId: employee.employeeId },
+      `Fichaje de ${employee.name} cerrado.`,
+      true,
+      "/api/admin/portal",
+    );
+  }
 
   async function acknowledgeAnnouncement(announcementId: string) {
     setAcknowledgingAnnouncementId(announcementId);
@@ -506,7 +533,23 @@ export default function EmployeeWorkspace({
               <div className="employee-entry-list">
                 {data.announcements.map((announcement) => (
                   <article className="employee-entry" key={announcement.id}>
-                    <span>{formatDateTime(announcement.created_at)}</span>
+                    <div className="employee-entry-heading">
+                      <span>{formatDateTime(announcement.created_at)}</span>
+                      {data.canManageAllLocations && (
+                        <button
+                          aria-label={`Eliminar anuncio: ${announcement.title}`}
+                          className="employee-icon-button"
+                          disabled={busy === "delete-record"}
+                          onClick={() => void deleteAnnouncement(announcement)}
+                          title="Eliminar anuncio"
+                          type="button"
+                        >
+                          <svg aria-hidden="true" viewBox="0 0 24 24">
+                            <path d="M4 7h16M10 11v6m4-6v6M5.5 7l1 14h11l1-14M9 7V4h6v3" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
                     <h4>{announcement.title}</h4>
                     <p>{announcement.body}</p>
                   </article>
@@ -575,15 +618,26 @@ export default function EmployeeWorkspace({
               </button>
             </form>
             {data.canManageAllLocations && (
-              <div className="employee-entry-list">
-                <h4>Sugerencias recibidas</h4>
-                {data.suggestions.length ? data.suggestions.map((suggestion) => (
-                  <article className="employee-entry" key={suggestion.id}>
-                    <span>{formatDateTime(suggestion.created_at)}</span>
-                    <p>{suggestion.body}</p>
-                  </article>
-                )) : <p className="employee-empty">Todavía no hay sugerencias.</p>}
-              </div>
+              <details className="employee-suggestion-disclosure">
+                <summary>
+                  <span>Sugerencias recibidas</span>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </summary>
+                {data.suggestions.length ? (
+                  <div className="employee-entry-list">
+                    {data.suggestions.map((suggestion) => (
+                      <article className="employee-entry" key={suggestion.id}>
+                        <span>{formatDateTime(suggestion.created_at)}</span>
+                        <p>{suggestion.body}</p>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="employee-empty">Todavía no hay sugerencias.</p>
+                )}
+              </details>
             )}
           </section>}
 
@@ -599,8 +653,24 @@ export default function EmployeeWorkspace({
               <ul className="employee-working-list">
                 {data.workingEmployees.map((employee) => (
                   <li key={employee.employeeId}>
-                    <strong>{employee.name}</strong>
-                    <span>Desde {formatDateTime(employee.clockIn)}</span>
+                    <div className="employee-working-person">
+                      <strong>{employee.name}</strong>
+                      <span>Desde {formatDateTime(employee.clockIn)}</span>
+                    </div>
+                    {data.canManageAllLocations && (
+                      <button
+                        aria-label={`Parar fichaje de ${employee.name}`}
+                        className="employee-icon-button"
+                        disabled={busy === "clock-out"}
+                        onClick={() => void stopEmployeeClock(employee)}
+                        title="Parar fichaje"
+                        type="button"
+                      >
+                        <svg aria-hidden="true" viewBox="0 0 24 24">
+                          <rect x="7" y="7" width="10" height="10" rx="1" />
+                        </svg>
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
