@@ -355,43 +355,35 @@ input {
   margin-top: 30px;
 }
 
-.working-status {
-  display: inline-flex;
+.header-working-status {
+  display: flex;
+  min-width: 0;
   align-items: center;
-  gap: 13px;
-  margin-top: 28px;
-  padding: 14px 18px;
-  border: 1px solid rgb(0 232 255 / 24%);
-  border-radius: 12px;
-  background: rgb(0 232 255 / 4%);
+  justify-content: center;
+  gap: 8px;
+  color: #e7e5ea;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
 }
 
-.working-status-indicator {
-  width: 10px;
-  height: 10px;
+.header-working-indicator {
+  width: 8px;
+  height: 8px;
   flex: 0 0 auto;
   border-radius: 50%;
   background: var(--cyan);
-  box-shadow: 0 0 12px rgb(0 232 255 / 70%);
+  box-shadow: 0 0 10px rgb(0 232 255 / 70%);
 }
 
-.working-status-label {
-  color: var(--cyan);
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 1.4px;
+.header-working-status.is-closed {
+  color: var(--muted);
 }
 
-.working-status p {
-  margin: 3px 0 0;
-  color: #c3c0c8;
-  font-size: 13px;
-}
-
-.working-status strong {
-  color: #fff;
-  font-size: 20px;
-  font-weight: 900;
+.header-working-status.is-closed .header-working-indicator {
+  background: var(--pink);
+  box-shadow: 0 0 10px rgb(255 11 120 / 60%);
 }
 
 .text-link {
@@ -2175,6 +2167,10 @@ button:focus-visible {
     gap: 18px;
   }
 
+  .header-working-status {
+    font-size: 11px;
+  }
+
   .hero {
     min-height: auto;
     grid-template-columns: 1fr;
@@ -2251,12 +2247,21 @@ button:focus-visible {
     min-height: 72px;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     padding-block: 12px;
   }
 
   .wordmark {
-    font-size: 20px;
+    font-size: 18px;
+  }
+
+  .header-working-status {
+    gap: 5px;
+    font-size: 10px;
+  }
+
+  .header-working-label {
+    display: none;
   }
 
   .site-navigation {
@@ -2491,6 +2496,29 @@ button:focus-visible {
   .main-nav a span {
     transition-duration: 0.01ms;
     transition-delay: 0ms;
+  }
+}
+
+@media (max-width: 360px) {
+  .site-header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .site-header-inner > .wordmark {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .site-header-inner > .header-working-status {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+  }
+
+  .site-header-inner > .site-navigation {
+    grid-column: 2;
+    grid-row: 1;
   }
 }
 

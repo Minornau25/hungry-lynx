@@ -78,7 +78,7 @@ export default async function Home() {
 
   return (
     <>
-      <SiteNavigation />
+      <SiteNavigation workingEmployeesCount={workingEmployeesCount} />
 
       <main>
         <section className="hero content-width" aria-labelledby="hero-title">
@@ -104,19 +104,6 @@ export default async function Home() {
                 Hacer un pedido <span aria-hidden="true">→</span>
               </a> */}
             </div>
-            <aside
-              className="working-status"
-              aria-label={`Personas trabajando ahora: ${workingEmployeesCount}`}
-            >
-              <span className="working-status-indicator" aria-hidden="true" />
-              <div>
-                <span className="working-status-label">AHORA MISMO EN SERVICIO</span>
-                <p>
-                  <strong>{workingEmployeesCount}</strong>{" "}
-                  {workingEmployeesCount === 1 ? "persona trabajando" : "personas trabajando"}
-                </p>
-              </div>
-            </aside>
           </div>
 
           <div className="hero-visual">

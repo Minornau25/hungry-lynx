@@ -13,7 +13,11 @@ const navigationLinks = [
   { label: "Sobre nosotros", href: "/sobre-nosotros" },
 ];
 
-export default function SiteNavigation() {
+type SiteNavigationProps = {
+  workingEmployeesCount?: number;
+};
+
+export default function SiteNavigation({ workingEmployeesCount }: SiteNavigationProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
@@ -33,6 +37,29 @@ export default function SiteNavigation() {
         <Link className="wordmark" href="/" aria-label="Hungry Lynx, inicio">
           HUNGRY <span>LYNX</span>
         </Link>
+        {workingEmployeesCount !== undefined && (
+          <div
+            className={`header-working-status${workingEmployeesCount === 0 ? " is-closed" : ""}`}
+            role="status"
+            aria-label={
+              workingEmployeesCount === 0
+                ? "Local cerrado"
+                : `${workingEmployeesCount} ${workingEmployeesCount === 1 ? "persona" : "personas"} trabajando`
+            }
+          >
+            <span className="header-working-indicator" aria-hidden="true" />
+            {workingEmployeesCount === 0 ? (
+              <span>Local cerrado</span>
+            ) : (
+              <>
+                <span className="header-working-count">
+                  {workingEmployeesCount} {workingEmployeesCount === 1 ? "persona" : "personas"}
+                </span>
+                <span className="header-working-label">trabajando</span>
+              </>
+            )}
+          </div>
+        )}
         <div className={`site-navigation${isOpen ? " is-open" : ""}`}>
           <Link className="button button-primary header-login" href="/iniciar-sesion">
             Iniciar sesión
