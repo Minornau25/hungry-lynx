@@ -15,7 +15,10 @@ export async function POST(request: Request) {
   }
 
   if (!(await consumeRateLimit(request, "recover", username, 3, 3600))) {
-    return NextResponse.json({ ok: true });
+    return NextResponse.json(
+      { error: "Has alcanzado el límite de 3 solicitudes de recuperación por hora. Inténtalo de nuevo más tarde." },
+      { status: 429 },
+    );
   }
 
   const admin = createSupabaseAdmin();
