@@ -13,7 +13,13 @@ const endpoint: Record<AuthFormMode, string> = {
   reset: "/api/auth/update-password",
 };
 
-export default function AuthForm({ mode }: { mode: AuthFormMode }) {
+export default function AuthForm({
+  mode,
+  onSuccess,
+}: {
+  mode: AuthFormMode;
+  onSuccess?: () => void;
+}) {
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [completed, setCompleted] = useState(false);
@@ -108,8 +114,9 @@ export default function AuthForm({ mode }: { mode: AuthFormMode }) {
       setMessage(
         mode === "recover"
           ? "Si el nombre de usuario está asociado a una cuenta, recibirás un mensaje privado de Hungry Lynx en Discord con los pasos para restablecer la contraseña. Por seguridad, no confirmaremos si existe una cuenta."
-          : "La contraseña se ha actualizado. Inicia sesión con la nueva contraseña.",
+          : "Ya puedes iniciar sesión con tu nueva contraseña.",
       );
+      if (mode === "reset") onSuccess?.();
     } catch {
       setMessage("No se pudo conectar con el servidor. Inténtalo de nuevo.");
     } finally {

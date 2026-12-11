@@ -22,7 +22,18 @@ export async function POST(request: Request) {
 
   const { error } = await supabase.auth.updateUser({ password: body.password });
   if (error) {
-    return NextResponse.json({ error: "No se pudo actualizar la contraseña. Solicita otro enlace." }, { status: 400 });
+    if (error.code === "same_password") {
+      return NextResponse.json(
+        { error: "La nueva contraseña debe ser diferente a la anterior." },
+        { status: 400 },
+      );
+    }
+
+    console.error("[password-recovery] Could not update password:", error.message);
+    return NextResponse.json(
+      { error: "No se pudo actualizar la contraseña. Inténtalo de nuevo." },
+      { status: 400 },
+    );
   }
 
   const { data: profile, error: profileError } = await supabase
