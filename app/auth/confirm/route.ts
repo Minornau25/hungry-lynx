@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServer } from "@/app/lib/supabase-server";
 
+function redirectAfterPost(request: Request, path: string) {
+  return NextResponse.redirect(new URL(path, request.url), 303);
+}
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const tokenHash = url.searchParams.get("token_hash");
@@ -20,7 +24,7 @@ export async function POST(request: Request) {
   const tokenHash = formData.get("token_hash");
 
   if (typeof tokenHash !== "string" || !tokenHash) {
-    return NextResponse.redirect(new URL("/recuperar-contrasena?error=enlace", request.url));
+    return redirectAfterPost(request, "/recuperar-contrasena?error=enlace");
   }
 
   const supabase = await createSupabaseServer();
@@ -30,8 +34,8 @@ export async function POST(request: Request) {
   });
 
   if (error) {
-    return NextResponse.redirect(new URL("/recuperar-contrasena?error=enlace", request.url));
+    return redirectAfterPost(request, "/recuperar-contrasena?error=enlace");
   }
 
-  return NextResponse.redirect(new URL("/restablecer-contrasena/nueva", request.url));
+  return redirectAfterPost(request, "/restablecer-contrasena/nueva");
 }
