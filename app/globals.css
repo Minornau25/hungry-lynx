@@ -2260,10 +2260,6 @@ button:focus-visible {
     font-size: 10px;
   }
 
-  .header-working-label {
-    display: none;
-  }
-
   .site-navigation {
     gap: 7px;
   }

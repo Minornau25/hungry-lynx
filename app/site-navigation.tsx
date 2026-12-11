@@ -41,23 +41,10 @@ export default function SiteNavigation({ workingEmployeesCount }: SiteNavigation
           <div
             className={`header-working-status${workingEmployeesCount === 0 ? " is-closed" : ""}`}
             role="status"
-            aria-label={
-              workingEmployeesCount === 0
-                ? "Local cerrado"
-                : `${workingEmployeesCount} ${workingEmployeesCount === 1 ? "persona" : "personas"} trabajando`
-            }
+            aria-label={workingEmployeesCount === 0 ? "Local cerrado" : "Local abierto"}
           >
             <span className="header-working-indicator" aria-hidden="true" />
-            {workingEmployeesCount === 0 ? (
-              <span>Local cerrado</span>
-            ) : (
-              <>
-                <span className="header-working-count">
-                  {workingEmployeesCount} {workingEmployeesCount === 1 ? "persona" : "personas"}
-                </span>
-                <span className="header-working-label">trabajando</span>
-              </>
-            )}
+            <span>{workingEmployeesCount === 0 ? "Local cerrado" : "Local abierto"}</span>
           </div>
         )}
         <div className={`site-navigation${isOpen ? " is-open" : ""}`}>
