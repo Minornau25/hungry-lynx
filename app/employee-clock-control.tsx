@@ -62,6 +62,10 @@ export default function EmployeeClockControl({
       };
 
       if (!response.ok) {
+        if (result.openPunch) {
+          setOpenPunch(result.openPunch);
+          setNow(Date.now());
+        }
         setError(result.error ?? "No se pudo actualizar tu estado de servicio.");
         return;
       }

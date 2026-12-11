@@ -122,7 +122,6 @@ export async function GET(request: Request) {
           .from("employee_time_entries")
           .select("id, clock_in, clock_out")
           .eq("employee_id", profile.id)
-          .eq("location_id", profile.location_id)
           .gte("clock_in", filterStart)
           .lt("clock_in", filterEnd)
           .order("clock_in", { ascending: false })
@@ -392,7 +391,25 @@ export async function POST(request: Request) {
         .select("id, clock_in")
         .single();
       if (error) {
-        if (error.code === "23505") return errorResponse("Ya tienes un fichaje abierto.", 409);
+        if (error.code === "23505") {
+          const { data: existingOpenPunch, error: existingPunchError } = await admin
+            .from("employee_time_entries")
+            .select("clock_in")
+            .eq("employee_id", profile.id)
+            .is("clock_out", null)
+            .maybeSingle();
+          if (existingPunchError) {
+            console.error("[employee-portal] Could not read existing open punch:", existingPunchError.message);
+            return errorResponse("Ya existe un fichaje abierto, pero no se pudo consultar.", 503);
+          }
+          return NextResponse.json(
+            {
+              error: "Ya tienes un fichaje abierto.",
+              openPunch: existingOpenPunch,
+            },
+            { status: 409 },
+          );
+        }
         console.error("[employee-portal] Clock-in failed:", error.message);
         return errorResponse("No se pudo iniciar el fichaje.", 503);
       }
@@ -404,7 +421,6 @@ export async function POST(request: Request) {
         .from("employee_time_entries")
         .select("id")
         .eq("employee_id", profile.id)
-        .eq("location_id", profile.location_id)
         .is("clock_out", null)
         .maybeSingle();
       if (readError) {

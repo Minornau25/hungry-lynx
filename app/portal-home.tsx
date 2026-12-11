@@ -118,14 +118,12 @@ export default async function PortalHome({
         .from("employee_time_entries")
         .select("clock_in")
         .eq("employee_id", profile.id)
-        .eq("location_id", profile.location_id)
         .is("clock_out", null)
         .maybeSingle(),
       admin
         .from("employee_time_entries")
         .select("clock_out")
         .eq("employee_id", profile.id)
-        .eq("location_id", profile.location_id)
         .not("clock_out", "is", null)
         .order("clock_out", { ascending: false })
         .limit(1)
