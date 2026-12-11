@@ -21,12 +21,70 @@ function errorResponse(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
 }
 
-const servicePurchaseItems = [
-  ...products
-    .filter((product) => product.category === "Comida" || product.category === "Bebida")
-    .map(({ id, name, price }) => ({ id, name, price })),
-  ...combos.map(({ id, name, price }) => ({ id, name, price })),
-];
+type ServicePurchaseItem = { id: string; name: string; price: string };
+type ServiceCatalog = {
+  priceableItems: ServicePurchaseItem[];
+  servicePurchaseItems: ServicePurchaseItem[];
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isValidPrice(value: unknown): value is string {
+  return typeof value === "string" && /^\$?\s*\d+(?:\.\d{1,2})?$/.test(value.trim()) &&
+    Number.isFinite(Number(value.replace(/[^\d.]/g, "")));
+}
+
+async function loadServicePurchaseCatalog(admin: ReturnType<typeof createSupabaseAdmin>): Promise<ServiceCatalog> {
+  const { data, error } = await admin
+    .from("website_content")
+    .select("key, value")
+    .in("key", ["products", "combos"]);
+  if (error) throw new Error(`Could not read the public service catalog: ${error.message}`);
+
+  const savedContent = new Map((data ?? []).map((entry) => [entry.key, entry.value]));
+  const currentProducts = savedContent.get("products") ?? products;
+  const currentCombos = savedContent.get("combos") ?? combos;
+  if (!Array.isArray(currentProducts) || !Array.isArray(currentCombos)) {
+    throw new Error("The saved service catalog has an invalid list format.");
+  }
+
+  const priceableItems: ServicePurchaseItem[] = [];
+  const servicePurchaseItems: ServicePurchaseItem[] = [];
+  for (const entry of currentProducts as unknown[]) {
+    if (!isRecord(entry) ||
+      typeof entry.id !== "string" ||
+      typeof entry.category !== "string" ||
+      typeof entry.name !== "string" ||
+      !isValidPrice(entry.price)) {
+      throw new Error("A saved product has an invalid purchase format.");
+    }
+    const item = { id: entry.id, name: entry.name, price: entry.price };
+    priceableItems.push(item);
+    if (entry.category === "Comida" || entry.category === "Bebida") {
+      servicePurchaseItems.push(item);
+    }
+  }
+  for (const entry of currentCombos as unknown[]) {
+    if (!isRecord(entry) || typeof entry.id !== "string" ||
+      typeof entry.name !== "string" || !isValidPrice(entry.price)) {
+      throw new Error("A saved combo has an invalid purchase format.");
+    }
+    const item = { id: entry.id, name: entry.name, price: entry.price };
+    priceableItems.push(item);
+    servicePurchaseItems.push(item);
+  }
+
+  const seenIds = new Set<string>();
+  for (const item of priceableItems) {
+    if (!item.id.trim() || seenIds.has(item.id)) {
+      throw new Error("The saved service catalog contains duplicate or empty IDs.");
+    }
+    seenIds.add(item.id);
+  }
+  return { priceableItems, servicePurchaseItems };
+}
 
 async function getEmployeeProfile() {
   const profile = await getCurrentProfile();
@@ -62,6 +120,9 @@ export async function GET(request: Request) {
     if (!isCalendarDate(from) || !isCalendarDate(to) || from > to) {
       return errorResponse("El intervalo de fechas no es válido.");
     }
+    const currentServiceCatalog = section === "sams-sapd" || section === "calculator"
+      ? await loadServicePurchaseCatalog(admin)
+      : null;
     if (
       !isCalendarDate(fridgeWeekStart) ||
       getMadridWeekStart(fridgeWeekStart) !== fridgeWeekStart ||
@@ -313,6 +374,10 @@ export async function GET(request: Request) {
         lineTotal: Number(purchase.line_total),
         createdAt: purchase.created_at,
       })),
+      ...(currentServiceCatalog ? { catalogItems: currentServiceCatalog.priceableItems } : {}),
+      ...(section === "sams-sapd" && currentServiceCatalog
+        ? { servicePurchaseItems: currentServiceCatalog.servicePurchaseItems }
+        : {}),
     });
   } catch (error) {
     console.error(
@@ -505,6 +570,16 @@ export async function POST(request: Request) {
         ? body.badgeNumber.normalize("NFC").trim().replace(/\s+/g, " ")
         : "";
       const submittedItems = body.items;
+      let currentServicePurchaseItems: ServicePurchaseItem[];
+      try {
+        currentServicePurchaseItems = (await loadServicePurchaseCatalog(admin)).servicePurchaseItems;
+      } catch (catalogError) {
+        console.error(
+          "[employee-portal] Could not load the current service catalog:",
+          catalogError instanceof Error ? catalogError.message : "Unknown catalog error",
+        );
+        return errorResponse("No se pudo validar el catálogo actual.", 503);
+      }
 
       if (department !== "sams" && department !== "sapd") {
         return errorResponse("El servicio seleccionado no es válido.");
@@ -515,7 +590,7 @@ export async function POST(request: Request) {
       if (
         !Array.isArray(submittedItems) ||
         submittedItems.length < 1 ||
-        submittedItems.length > servicePurchaseItems.length
+        submittedItems.length > currentServicePurchaseItems.length
       ) {
         return errorResponse("Añade al menos un producto o combo antes de confirmar la compra.");
       }
@@ -543,7 +618,7 @@ export async function POST(request: Request) {
         const item = submittedItem as Record<string, unknown>;
         const productId = typeof item.productId === "string" ? item.productId : "";
         const quantity = typeof item.quantity === "number" ? item.quantity : NaN;
-        const product = servicePurchaseItems.find((candidate) => candidate.id === productId);
+        const product = currentServicePurchaseItems.find((candidate) => candidate.id === productId);
         if (!product || seenProducts.has(productId)) {
           return errorResponse("La compra contiene un producto no válido o repetido.");
         }

@@ -56,7 +56,9 @@ export async function getWebsiteList<T extends WebsiteEntry>(
   return value.map((entry) => {
     const original = fallback.find((item) => item.id === entry.id);
     const editableEntry = Object.fromEntries(
-      Object.entries(entry).filter(([field]) => field !== "image"),
+      Object.entries(entry).filter(
+        ([field, image]) => field !== "image" || typeof image === "string",
+      ),
     );
     if (!original) return editableEntry as T;
     return { ...original, ...editableEntry } as T;

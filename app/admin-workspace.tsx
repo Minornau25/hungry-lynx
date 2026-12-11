@@ -1,20 +1,35 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import AdminFridgeReport from "./admin-fridge-report";
+import { CatalogAdmin } from "./catalog-admin";
+import { GuidesAdmin } from "./guides-admin";
+import { PartnersAdmin } from "./partners-admin";
 
-const resources = [
-  { id: "employees", label: "Empleados" },
-  { id: "punches", label: "Fichajes" },
+const managementResources = [
+  { id: "fridge-report", label: "Registro de la nevera" },
+  { id: "catalog", label: "Productos y combos" },
+  { id: "partners", label: "Convenios" },
+  { id: "guides", label: "Guías" },
+];
+
+const recordResources = [
   { id: "announcements", label: "Anuncios" },
   { id: "suggestions", label: "Sugerencias" },
-  { id: "fridge", label: "Consumos de nevera" },
-  { id: "settlements", label: "Liquidaciones de nevera" },
+  { id: "punches", label: "Fichajes" },
   { id: "rascas", label: "Rascas" },
   { id: "invitations", label: "Invitaciones" },
-  { id: "website", label: "Contenido web" },
+  { id: "servicePurchases", label: "Compras SAMS y SAPD" },
   { id: "settings", label: "Configuración" },
   { id: "audit", label: "Registro de auditoría" },
 ];
+
+const specializedResources = new Set([
+  "fridge-report",
+  "catalog",
+  "partners",
+  "guides",
+]);
 
 type AdminRecord = Record<string, unknown>;
 
@@ -25,11 +40,10 @@ function getRecordLabel(record: AdminRecord) {
 }
 
 export default function AdminWorkspace() {
-  const [resource, setResource] = useState("employees");
+  const [resource, setResource] = useState("fridge-report");
   const [records, setRecords] = useState<AdminRecord[]>([]);
   const [selected, setSelected] = useState(0);
   const [editor, setEditor] = useState("");
-  const [newKey, setNewKey] = useState("");
   const [invitationCode, setInvitationCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -62,6 +76,13 @@ export default function AdminWorkspace() {
   }, [resource]);
 
   useEffect(() => {
+    if (specializedResources.has(resource)) {
+      setRecords([]);
+      setEditor("");
+      setError("");
+      setMessage("");
+      return;
+    }
     void loadRecords(resource);
   }, [loadRecords, resource]);
 
@@ -140,16 +161,6 @@ export default function AdminWorkspace() {
     });
   }
 
-  async function addWebsiteList() {
-    const key = newKey.trim();
-    if (!/^[a-z][a-z0-9_-]{1,60}$/.test(key)) {
-      setError("La clave debe empezar por una letra y contener solo letras, números, guiones o guiones bajos.");
-      return;
-    }
-    const saved = await sendAction({ action: "save-website-content", key, value: [] });
-    if (saved) setNewKey("");
-  }
-
   async function createInvitation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -196,7 +207,7 @@ export default function AdminWorkspace() {
       await sendAction({ action: "delete-invitation", invitationId: record.admin_id });
       return;
     }
-    if (!["punches", "announcements", "suggestions", "fridge", "settlements", "rascas"].includes(resource)) {
+    if (!["punches", "announcements", "suggestions", "rascas", "servicePurchases"].includes(resource)) {
       setError("Este recurso no permite borrar desde esta pantalla.");
       return;
     }
@@ -224,113 +235,117 @@ export default function AdminWorkspace() {
     <section className="employee-workspace admin-workspace" aria-labelledby="admin-title">
       <div className="admin-heading">
         <div>
-          <p className="eyebrow">ACCESO DE GESTIÓN WEB</p>
+          <p className="eyebrow">GESTIÓN DEL PORTAL</p>
           <h2 id="admin-title">Administración del portal</h2>
-          <p>Gestiona contenido, registros, servicio y accesos. Las acciones quedan auditadas.</p>
+          <p>Administra la web y consulta los registros del equipo. Las acciones quedan auditadas.</p>
         </div>
         <label>
-          Área
+          Menú
           <select value={resource} onChange={(event) => setResource(event.target.value)}>
-            {resources.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            <optgroup label="Gestión de la web">
+              {managementResources.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </optgroup>
+            <optgroup label="Registros y herramientas">
+              {recordResources.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </optgroup>
           </select>
         </label>
       </div>
 
-      {message && <p className="employee-notice" role="status">{message}</p>}
-      {error && <p className="admin-error" role="alert">{error}</p>}
+      {specializedResources.has(resource) ? (
+        resource === "fridge-report" ? (
+          <AdminFridgeReport />
+        ) : resource === "catalog" ? (
+          <CatalogAdmin />
+        ) : resource === "partners" ? (
+          <PartnersAdmin />
+        ) : (
+          <GuidesAdmin />
+        )
+      ) : (
+        <>
+          {message && <p className="employee-notice" role="status">{message}</p>}
+          {error && <p className="admin-error" role="alert">{error}</p>}
 
-      {resource === "website" && (
-        <div className="admin-new-content">
-          <label htmlFor="website-content-key">Añadir colección de contenido</label>
-          <input
-            id="website-content-key"
-            value={newKey}
-            onChange={(event) => setNewKey(event.target.value)}
-            placeholder="por ejemplo: products"
-          />
-          <button className="employee-button" disabled={busy} onClick={() => void addWebsiteList()} type="button">
-            Crear colección vacía
-          </button>
-        </div>
-      )}
-
-      {resource === "invitations" && (
-        <form className="admin-invitation-form" onSubmit={(event) => void createInvitation(event)}>
-          <label>Discord ID<input name="discordUserId" inputMode="numeric" pattern="[0-9]{17,20}" required /></label>
-          <label>Nombre completo<input name="displayName" minLength={2} maxLength={80} required /></label>
-          <label>Tipo de cuenta
-            <select name="role" defaultValue="employee">
-              <option value="employee">Empleado</option>
-              <option value="collaborator">Colaborador</option>
-            </select>
-          </label>
-          <label>Local (colaborador)<input name="locationName" minLength={2} maxLength={60} /></label>
-          <label>Caduca en días<input name="expiresInDays" type="number" min={1} max={30} defaultValue={7} required /></label>
-          <button className="employee-button" disabled={busy} type="submit">Crear invitación</button>
-        </form>
-      )}
-      {invitationCode && (
-        <p className="admin-invitation-code" role="status">
-          Código de invitación (copiar ahora): <code>{invitationCode}</code>
-        </p>
-      )}
-
-      <div className="admin-record-layout">
-        <div className="admin-record-list" aria-label="Registros">
-          {loading && <p className="employee-empty">Cargando…</p>}
-          {!loading && !records.length && <p className="employee-empty">No hay registros en esta área.</p>}
-          {records.map((record, index) => (
-            <button
-              className={`admin-record-option${index === selected ? " is-active" : ""}`}
-              key={String(record.id ?? record.admin_id ?? record.key ?? record.discord_user_id ?? index)}
-              onClick={() => chooseRecord(index)}
-              type="button"
-            >
-              <strong>{getRecordLabel(record)}</strong>
-              <span>{String(record.id ?? record.admin_id ?? record.key ?? record.employee_id ?? record.discord_user_id ?? "")}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="admin-record-editor">
-          {selectedRecord && resource !== "audit" ? (
-            <>
-              <label htmlFor="admin-record-json">Datos del registro (JSON)</label>
-              <textarea
-                id="admin-record-json"
-                rows={18}
-                spellCheck={false}
-                value={editor}
-                readOnly={isUsedInvitation}
-                onChange={(event) => setEditor(event.target.value)}
-              />
-              <div className="admin-actions">
-                <button className="employee-button" disabled={busy || isUsedInvitation || resource === "audit"} onClick={() => void saveRecord()} type="button">
-                  Guardar cambios
-                </button>
-                {isOpenPunch && (
-                  <button className="employee-button employee-button-secondary" disabled={busy} onClick={() => void forceClockOut()} type="button">
-                    Cerrar fichaje y parar servicio
-                  </button>
-                )}
-                {((resource === "invitations" && selectedRecord.used_at === null) || ["punches", "announcements", "suggestions", "fridge", "settlements", "rascas"].includes(resource)) && (
-                  <button className="admin-delete-button" disabled={busy} onClick={() => void deleteSelected()} type="button">
-                    {resource === "invitations" ? "Cancelar invitación pendiente" : "Borrar registro"}
-                  </button>
-                )}
-              </div>
-            </>
-          ) : resource === "audit" ? (
-            <p className="employee-hint">El registro de auditoría es de solo lectura.</p>
-          ) : (
-            <p className="employee-hint">
-              {resource === "settings"
-                ? "Cuando clock_in_enabled es false, se bloquean nuevas entradas de servicio."
-                : "Selecciona un registro para consultarlo o editarlo."}
+          {resource === "invitations" && (
+            <form className="admin-invitation-form" onSubmit={(event) => void createInvitation(event)}>
+              <label>Discord ID<input name="discordUserId" inputMode="numeric" pattern="[0-9]{17,20}" required /></label>
+              <label>Nombre completo<input name="displayName" minLength={2} maxLength={80} required /></label>
+              <label>Tipo de cuenta
+                <select name="role" defaultValue="employee">
+                  <option value="employee">Empleado</option>
+                  <option value="collaborator">Colaborador</option>
+                </select>
+              </label>
+              <label>Local (colaborador)<input name="locationName" minLength={2} maxLength={60} /></label>
+              <label>Caduca en días<input name="expiresInDays" type="number" min={1} max={30} defaultValue={7} required /></label>
+              <button className="employee-button" disabled={busy} type="submit">Crear invitación</button>
+            </form>
+          )}
+          {invitationCode && (
+            <p className="admin-invitation-code" role="status">
+              Código de invitación (copiar ahora): <code>{invitationCode}</code>
             </p>
           )}
-        </div>
-      </div>
+
+          <div className="admin-record-layout">
+            <div className="admin-record-list" aria-label="Registros">
+              {loading && <p className="employee-empty">Cargando…</p>}
+              {!loading && !records.length && <p className="employee-empty">No hay registros en esta área.</p>}
+              {records.map((record, index) => (
+                <button
+                  className={`admin-record-option${index === selected ? " is-active" : ""}`}
+                  key={String(record.id ?? record.admin_id ?? record.key ?? record.discord_user_id ?? index)}
+                  onClick={() => chooseRecord(index)}
+                  type="button"
+                >
+                  <strong>{getRecordLabel(record)}</strong>
+                  <span>{String(record.id ?? record.admin_id ?? record.key ?? record.employee_id ?? record.discord_user_id ?? "")}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="admin-record-editor">
+              {selectedRecord && resource !== "audit" ? (
+                <>
+                  <label htmlFor="admin-record-json">Datos del registro (JSON)</label>
+                  <textarea
+                    id="admin-record-json"
+                    rows={18}
+                    spellCheck={false}
+                    value={editor}
+                    readOnly={isUsedInvitation}
+                    onChange={(event) => setEditor(event.target.value)}
+                  />
+                  <div className="admin-actions">
+                    <button className="employee-button" disabled={busy || isUsedInvitation || resource === "audit"} onClick={() => void saveRecord()} type="button">
+                      Guardar cambios
+                    </button>
+                    {isOpenPunch && (
+                      <button className="employee-button employee-button-secondary" disabled={busy} onClick={() => void forceClockOut()} type="button">
+                        Cerrar fichaje y parar servicio
+                      </button>
+                    )}
+                    {((resource === "invitations" && selectedRecord.used_at === null) || ["punches", "announcements", "suggestions", "rascas", "servicePurchases"].includes(resource)) && (
+                      <button className="admin-delete-button" disabled={busy} onClick={() => void deleteSelected()} type="button">
+                        {resource === "invitations" ? "Cancelar invitación pendiente" : "Borrar registro"}
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : resource === "audit" ? (
+                <p className="employee-hint">El registro de auditoría es de solo lectura.</p>
+              ) : (
+                <p className="employee-hint">
+                  {resource === "settings"
+                    ? "Cuando clock_in_enabled es false, se bloquean nuevas entradas de servicio."
+                    : "Selecciona un registro para consultarlo o editarlo."}
+                </p>
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </section>
   );
 }

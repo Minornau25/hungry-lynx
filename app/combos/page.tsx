@@ -51,6 +51,7 @@ export default async function CombosPage() {
                       alt=""
                       fill
                       sizes="(max-width: 760px) 100vw, 33vw"
+                      unoptimized
                     />
                   ) : (
                     <span aria-hidden="true">{combo.icon}</span>

@@ -3,6 +3,12 @@ import { revalidateTag } from "next/cache";
 import { createSupabaseAdmin } from "@/app/lib/supabase-admin";
 import { getCurrentProfile } from "@/app/lib/profile";
 import { readJson } from "@/app/lib/auth";
+import {
+  addCalendarDays,
+  getMadridDate,
+  getMadridWeekStart,
+  isCalendarDate,
+} from "@/app/lib/employee-portal";
 import products from "@/app/product-data";
 import combos from "@/app/combo-data";
 import partners from "@/app/partner-data";
@@ -42,6 +48,12 @@ const recordResources = {
     fields: ["employee_id", "location_id", "consumed_on", "consumed_at"],
     select: "id, employee_id, location_id, consumed_on, consumed_at",
     order: "consumed_at",
+  },
+  servicePurchases: {
+    table: "employee_service_purchases",
+    fields: [],
+    select: "id, location_id, department, badge_number, product_name, quantity, line_total, week_start, created_at",
+    order: "created_at",
   },
   settlements: {
     table: "employee_fridge_settlements",
@@ -193,8 +205,161 @@ export async function GET(request: Request) {
     const auth = await getAdministrator();
     if (auth.response) return auth.response;
 
-    const resource = new URL(request.url).searchParams.get("resource") ?? "employees";
+    const url = new URL(request.url);
+    const resource = url.searchParams.get("resource") ?? "employees";
     const admin = createSupabaseAdmin();
+    if (resource === "fridge-report") {
+      const locationId = auth.profile.location_id;
+      if (!locationId) {
+        return responseError("El perfil de administrador no tiene un local asignado.", 400);
+      }
+
+      const today = getMadridDate();
+      const currentWeekStart = getMadridWeekStart(today);
+      const requestedWeekStart = url.searchParams.get("weekStart");
+      const weekStart = requestedWeekStart ?? currentWeekStart;
+      if (
+        !isCalendarDate(weekStart) ||
+        getMadridWeekStart(weekStart) !== weekStart ||
+        weekStart > currentWeekStart
+      ) {
+        return responseError("La semana seleccionada no es válida.");
+      }
+
+      const weekOptions = new Set([currentWeekStart]);
+      const pageSize = 1000;
+      let offset = 0;
+      while (true) {
+        const { data, error } = await admin
+          .from("employee_fridge_consumptions")
+          .select("consumed_on")
+          .eq("location_id", locationId)
+          .order("consumed_on", { ascending: true })
+          .order("id", { ascending: true })
+          .range(offset, offset + pageSize - 1);
+        if (error) throw new Error(`Could not read fridge report weeks: ${error.message}`);
+
+        const page = data ?? [];
+        for (const entry of page) {
+          if (isCalendarDate(entry.consumed_on) && entry.consumed_on <= today) {
+            const recordedWeek = getMadridWeekStart(entry.consumed_on);
+            if (recordedWeek <= currentWeekStart) weekOptions.add(recordedWeek);
+          }
+        }
+        if (page.length < pageSize) break;
+        offset += page.length;
+      }
+
+      const [employees, fridgeRows, settlements] = await Promise.all([
+        (async () => {
+          const records: { id: string; display_name: string | null; username: string }[] = [];
+          let employeeOffset = 0;
+          while (true) {
+            const { data, error } = await admin
+              .from("profiles")
+              .select("id, display_name, username")
+              .eq("role", "employee")
+              .eq("location_id", locationId)
+              .order("display_name", { ascending: true })
+              .order("id", { ascending: true })
+              .range(employeeOffset, employeeOffset + pageSize - 1);
+            if (error) {
+              throw new Error(`Could not read fridge report employees: ${error.message}`);
+            }
+
+            const page = data ?? [];
+            records.push(...page);
+            if (page.length < pageSize) break;
+            employeeOffset += page.length;
+          }
+          return records;
+        })(),
+        (async () => {
+          const records: { employee_id: string; consumed_on: string }[] = [];
+          let rowOffset = 0;
+          while (true) {
+            const { data, error } = await admin
+              .from("employee_fridge_consumptions")
+              .select("employee_id, consumed_on")
+              .eq("location_id", locationId)
+              .gte("consumed_on", weekStart)
+              .lt("consumed_on", addCalendarDays(weekStart, 7))
+              .order("consumed_on", { ascending: true })
+              .order("id", { ascending: true })
+              .range(rowOffset, rowOffset + pageSize - 1);
+            if (error) throw new Error(`Could not read fridge report rows: ${error.message}`);
+
+            const page = data ?? [];
+            records.push(...page);
+            if (page.length < pageSize) break;
+            rowOffset += page.length;
+          }
+          return records;
+        })(),
+        (async () => {
+          const { data, error } = await admin
+            .from("employee_fridge_settlements")
+            .select("employee_id, paid_at")
+            .eq("location_id", locationId)
+            .eq("week_start", weekStart);
+          if (error) throw new Error(`Could not read fridge report settlements: ${error.message}`);
+          return data ?? [];
+        })(),
+      ]);
+      const paidAtByEmployee = new Map(
+        settlements.map((settlement) => [settlement.employee_id, settlement.paid_at]),
+      );
+
+      const countsByEmployee = new Map<string, {
+        totalConsumptionCount: number;
+        freeDailyCount: number;
+        dailyCounts: Map<string, number>;
+      }>();
+      for (const employee of employees) {
+        countsByEmployee.set(employee.id, {
+          totalConsumptionCount: 0,
+          freeDailyCount: 0,
+          dailyCounts: new Map(),
+        });
+      }
+      for (const consumption of fridgeRows) {
+        const counts = countsByEmployee.get(consumption.employee_id);
+        if (!counts) continue;
+        counts.totalConsumptionCount += 1;
+        const dailyCount = counts.dailyCounts.get(consumption.consumed_on) ?? 0;
+        if (dailyCount === 0) counts.freeDailyCount += 1;
+        counts.dailyCounts.set(consumption.consumed_on, dailyCount + 1);
+      }
+
+      const rows = employees
+        .map((employee) => {
+          const counts = countsByEmployee.get(employee.id)!;
+          const chargeableCount = counts.totalConsumptionCount - counts.freeDailyCount;
+          const paidAt = paidAtByEmployee.get(employee.id) ?? null;
+          return {
+            name: employee.display_name?.trim() || employee.username,
+            totalConsumptionCount: counts.totalConsumptionCount,
+            freeDailyCount: counts.freeDailyCount,
+            chargeableCount,
+            amountOwed: paidAt ? 0 : chargeableCount * 230,
+            paidAt,
+          };
+        })
+        .sort((left, right) => left.name.localeCompare(right.name, "es"));
+
+      return NextResponse.json({
+        locationName: auth.profile.location_name,
+        weekStart,
+        weekEnd: addCalendarDays(weekStart, 6),
+        weekOptions: [...weekOptions]
+          .sort((left, right) => right.localeCompare(left))
+          .map((option) => ({
+            weekStart: option,
+            weekEnd: addCalendarDays(option, 6),
+          })),
+        rows,
+      });
+    }
     if (resource === "settings") {
       const { data, error } = await admin
         .from("employee_portal_settings")

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import combos from "./combo-data";
 import partners from "./partner-data";
 import products from "./product-data";
+import { EmployeeGuides } from "./guides-admin";
 import samsLogo from "../images/logos-convenios/sams.png";
 import sapdLogo from "../images/logos-convenios/sapd.png";
 
@@ -15,6 +16,8 @@ type Announcement = {
   body: string;
   created_at: string;
 };
+
+type PortalCatalogItem = { id: string; name: string; price: string };
 
 type PortalData = {
   today: string;
@@ -37,6 +40,8 @@ type PortalData = {
     lineTotal: number;
     createdAt: string;
   }[];
+  catalogItems?: PortalCatalogItem[];
+  servicePurchaseItems?: PortalCatalogItem[];
   fridge: {
     weekStart: string;
     weekEnd: string;
@@ -67,13 +72,6 @@ export type EmployeePortalSection =
 
 type PortalResponse = PortalData | { error: string };
 
-const documents = [
-  "Normativa interna",
-  "Normativa de la Cámara de Comercio",
-  "Guía de empleados",
-  "Guía de cocina y productos",
-];
-
 const priceableItems = [
   ...products.map((item) => ({ id: item.id, name: item.name, price: item.price })),
   ...combos.map((item) => ({ id: item.id, name: item.name, price: item.price })),
@@ -87,9 +85,6 @@ const servicePurchaseItems = [
   ...servicePurchaseProducts.map(({ id, name, price }) => ({ id, name, price })),
   ...combos.map(({ id, name, price }) => ({ id, name, price })),
 ];
-const servicePurchaseItemById = new Map(
-  servicePurchaseItems.map((item) => [item.id, item]),
-);
 const serviceDepartments = [
   { id: "sams", name: "SAMS", logo: samsLogo },
   { id: "sapd", name: "SAPD", logo: sapdLogo },
@@ -139,6 +134,12 @@ export default function EmployeeWorkspace({
   section: EmployeePortalSection;
 }) {
   const [data, setData] = useState<PortalData | null>(null);
+  const availablePriceableItems = data?.catalogItems ?? priceableItems;
+  const availableServicePurchaseItems = data?.servicePurchaseItems ?? servicePurchaseItems;
+  const servicePurchaseItemById = useMemo(
+    () => new Map(availableServicePurchaseItems.map((item) => [item.id, item])),
+    [availableServicePurchaseItems],
+  );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
@@ -201,6 +202,49 @@ export default function EmployeeWorkspace({
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    setSelectedItem((current) =>
+      availablePriceableItems.some((item) => item.id === current)
+        ? current
+        : availablePriceableItems[0]?.id ?? "",
+    );
+    setCart((current) => {
+      const nextEntries = Object.entries(current).filter(([id]) =>
+        availablePriceableItems.some((item) => item.id === id),
+      );
+      return nextEntries.length === Object.keys(current).length
+        ? current
+        : Object.fromEntries(nextEntries);
+    });
+  }, [availablePriceableItems]);
+
+  useEffect(() => {
+    const firstItemId = availableServicePurchaseItems[0]?.id ?? "";
+    setSelectedServiceItems((current) => {
+      const next = { ...current };
+      for (const department of serviceDepartments) {
+        if (!servicePurchaseItemById.has(next[department.id])) {
+          next[department.id] = firstItemId;
+        }
+      }
+      return next;
+    });
+    setServiceCarts((current) => {
+      let changed = false;
+      const next = { ...current };
+      for (const department of serviceDepartments) {
+        const validItems = Object.entries(current[department.id]).filter(([id]) =>
+          servicePurchaseItemById.has(id),
+        );
+        if (validItems.length !== Object.keys(current[department.id]).length) {
+          next[department.id] = Object.fromEntries(validItems);
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }, [availableServicePurchaseItems, servicePurchaseItemById]);
 
   const activeMandatoryAnnouncement = data?.pendingAnnouncements[0] ?? null;
   const activeMandatoryAnnouncementId = activeMandatoryAnnouncement?.id;
@@ -351,7 +395,7 @@ export default function EmployeeWorkspace({
     return Array.from(counts.entries()).sort(([left], [right]) => right.localeCompare(left));
   }, [data?.fridge.mine]);
 
-  const filteredCart = priceableItems.filter((item) => (cart[item.id] ?? 0) > 0);
+  const filteredCart = availablePriceableItems.filter((item) => (cart[item.id] ?? 0) > 0);
   const cartTotal = filteredCart.reduce(
     (total, item) => total + getPrice(item.price) * (cart[item.id] ?? 0),
     0,
@@ -409,9 +453,9 @@ export default function EmployeeWorkspace({
 
   async function confirmServicePurchase(department: ServiceDepartment) {
     const badgeNumber = serviceBadges[department].trim();
-    const items = Object.entries(serviceCarts[department]).map(
-      ([productId, quantity]) => ({ productId, quantity }),
-    );
+    const items = Object.entries(serviceCarts[department])
+      .filter(([productId]) => servicePurchaseItemById.has(productId))
+      .map(([productId, quantity]) => ({ productId, quantity }));
     if (!badgeNumber) {
       setNotice("Introduce el número de placa antes de confirmar la compra.");
       return;
@@ -434,13 +478,31 @@ export default function EmployeeWorkspace({
     }
   }
 
+  async function deleteAdminRecord(
+    resource: "rascas" | "servicePurchases",
+    id: string,
+    description: string,
+  ) {
+    if (!window.confirm(`¿Quieres eliminar ${description}? Esta acción no se puede deshacer.`)) {
+      return;
+    }
+
+    await submitAction(
+      "delete-record",
+      { resource, id },
+      "Registro eliminado.",
+      true,
+      "/api/admin/portal",
+    );
+  }
+
   async function handleDateFilter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await loadData(clockFrom, clockTo);
   }
 
   function addToCart() {
-    if (!selectedItem) return;
+    if (!availablePriceableItems.some((item) => item.id === selectedItem)) return;
     setCart((current) => ({ ...current, [selectedItem]: (current[selectedItem] ?? 0) + 1 }));
   }
 
@@ -679,25 +741,7 @@ export default function EmployeeWorkspace({
             )}
           </section>}
 
-          {section === "documents" && <section className="employee-module-card employee-module-card-wide" id="employee-documents">
-            <div className="employee-module-title">
-              <div>
-                <p className="eyebrow">BIBLIOTECA INTERNA</p>
-                <h3>Normativa y guías</h3>
-                <p>El contenido se añadirá cuando compartas los documentos y textos definitivos.</p>
-              </div>
-            </div>
-            <div className="employee-document-grid">
-              {documents.map((document) => (
-                <article className="employee-document-card" key={document}>
-                  <span aria-hidden="true">▤</span>
-                  <h4>{document}</h4>
-                  <p>Pendiente de recibir y publicar el material oficial.</p>
-                  <span className="employee-document-status">Contenido pendiente</span>
-                </article>
-              ))}
-            </div>
-          </section>}
+          {section === "documents" && <EmployeeGuides />}
 
           {section === "calculator" && <section className="employee-module-card employee-module-card-wide" id="employee-calculator">
             <div className="employee-module-title">
@@ -710,7 +754,7 @@ export default function EmployeeWorkspace({
               <label htmlFor="priceable-item">Producto o combo</label>
               <div>
                 <select id="priceable-item" value={selectedItem} onChange={(event) => setSelectedItem(event.target.value)}>
-                  {priceableItems.map((item) => (
+                  {availablePriceableItems.map((item) => (
                     <option key={item.id} value={item.id}>{item.name} · {item.price}</option>
                   ))}
                 </select>
@@ -813,7 +857,7 @@ export default function EmployeeWorkspace({
                           [department.id]: event.target.value,
                         }))}
                       >
-                        {servicePurchaseItems.map((product) => (
+                        {availableServicePurchaseItems.map((product) => (
                           <option key={product.id} value={product.id}>
                             {product.name} · {product.price}
                           </option>
@@ -823,6 +867,7 @@ export default function EmployeeWorkspace({
                         className="employee-button employee-button-secondary"
                         disabled={
                           busy === "service-purchase" ||
+                          !availableServicePurchaseItems.length ||
                           (serviceCarts[department.id][selectedServiceItems[department.id]] ?? 0) >= 100
                         }
                         onClick={() => addServiceCartItem(department.id)}
@@ -883,7 +928,10 @@ export default function EmployeeWorkspace({
                     <div className="employee-table-scroll">
                       <table className="employee-table">
                         <thead>
-                          <tr><th>Placa</th><th>Producto</th><th>Ud.</th><th>Importe</th></tr>
+                          <tr>
+                            <th>Placa</th><th>Producto</th><th>Ud.</th><th>Importe</th>
+                            {data.canManageAllLocations && <th>Acciones</th>}
+                          </tr>
                         </thead>
                         <tbody>
                           {purchases.map((purchase) => (
@@ -892,10 +940,34 @@ export default function EmployeeWorkspace({
                               <td>{purchase.productName}</td>
                               <td>{purchase.quantity}</td>
                               <td>{formatMoney(purchase.lineTotal)}</td>
+                              {data.canManageAllLocations && (
+                                <td>
+                                  <button
+                                    aria-label={`Eliminar compra de ${purchase.productName} con placa ${purchase.badgeNumber}`}
+                                    className="employee-icon-button"
+                                    disabled={busy === "delete-record"}
+                                    onClick={() => void deleteAdminRecord(
+                                      "servicePurchases",
+                                      purchase.id,
+                                      `la compra de ${purchase.productName}`,
+                                    )}
+                                    title="Eliminar compra"
+                                    type="button"
+                                  >
+                                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                                      <path d="M4 7h16M10 11v6m4-6v6M5.5 7l1 14h11l1-14M9 7V4h6v3" />
+                                    </svg>
+                                  </button>
+                                </td>
+                              )}
                             </tr>
                           ))}
                           {!purchases.length && (
-                            <tr><td colSpan={4}>Todavía no hay compras esta semana.</td></tr>
+                            <tr>
+                              <td colSpan={data.canManageAllLocations ? 5 : 4}>
+                                Todavía no hay compras esta semana.
+                              </td>
+                            </tr>
                           )}
                         </tbody>
                       </table>
@@ -1056,13 +1128,45 @@ export default function EmployeeWorkspace({
             <input id="rasca-search" value={rascaSearch} onChange={(event) => setRascaSearch(event.target.value)} placeholder="Escribe para filtrar…" />
             <div className="employee-table-scroll">
               <table className="employee-table">
-                <thead><tr><th>Comprador</th><th>Rascas</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Comprador</th><th>Rascas</th>
+                    {data.canManageAllLocations && <th>Acciones</th>}
+                  </tr>
+                </thead>
                 <tbody>
                   {filteredBuyers.map((buyer) => (
-                    <tr key={buyer.id}><td>{buyer.buyer_name}</td><td>{buyer.tickets} / 10</td></tr>
+                    <tr key={buyer.id}>
+                      <td>{buyer.buyer_name}</td>
+                      <td>{buyer.tickets} / 10</td>
+                      {data.canManageAllLocations && (
+                        <td>
+                          <button
+                            aria-label={`Eliminar registro de rascas de ${buyer.buyer_name}`}
+                            className="employee-icon-button"
+                            disabled={busy === "delete-record"}
+                            onClick={() => void deleteAdminRecord(
+                              "rascas",
+                              buyer.id,
+                              `el registro de rascas de ${buyer.buyer_name}`,
+                            )}
+                            title="Eliminar registro de rascas"
+                            type="button"
+                          >
+                            <svg aria-hidden="true" viewBox="0 0 24 24">
+                              <path d="M4 7h16M10 11v6m4-6v6M5.5 7l1 14h11l1-14M9 7V4h6v3" />
+                            </svg>
+                          </button>
+                        </td>
+                      )}
+                    </tr>
                   ))}
                   {!filteredBuyers.length && (
-                    <tr><td colSpan={2}>{data.buyers.length ? "No hay coincidencias." : "Todavía no hay compradores registrados hoy."}</td></tr>
+                    <tr>
+                      <td colSpan={data.canManageAllLocations ? 3 : 2}>
+                        {data.buyers.length ? "No hay coincidencias." : "Todavía no hay compradores registrados hoy."}
+                      </td>
+                    </tr>
                   )}
                 </tbody>
               </table>

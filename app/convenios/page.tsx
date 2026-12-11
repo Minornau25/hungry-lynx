@@ -91,6 +91,7 @@ export default async function AgreementsPage() {
                       alt={`Logo de ${partner.name}`}
                       fill
                       sizes="92px"
+                      unoptimized
                     />
                   ) : (
                     <span aria-hidden="true">{partner.initials}</span>
@@ -106,6 +107,7 @@ export default async function AgreementsPage() {
                   <p>
                     <span>Vigente desde:</span> {partner.validFrom}
                   </p>
+                  {partner.benefit && <p>{partner.benefit}</p>}
                 </div>
               </article>
             ))}
