@@ -355,6 +355,45 @@ input {
   margin-top: 30px;
 }
 
+.working-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 28px;
+  padding: 14px 18px;
+  border: 1px solid rgb(0 232 255 / 24%);
+  border-radius: 12px;
+  background: rgb(0 232 255 / 4%);
+}
+
+.working-status-indicator {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 12px rgb(0 232 255 / 70%);
+}
+
+.working-status-label {
+  color: var(--cyan);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+}
+
+.working-status p {
+  margin: 3px 0 0;
+  color: #c3c0c8;
+  font-size: 13px;
+}
+
+.working-status strong {
+  color: #fff;
+  font-size: 20px;
+  font-weight: 900;
+}
+
 .text-link {
   color: #f6f3f6;
   font-size: 13px;

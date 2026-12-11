@@ -5,6 +5,7 @@ import events from "./event-data";
 import logo from "../images/Logo.png";
 import ubicacion from "../images/ubicacion.png";
 import SiteNavigation from "./site-navigation";
+import { createSupabaseAdmin } from "./lib/supabase-admin";
 import { getWebsiteList } from "./lib/website-content";
 
 export const dynamic = "force-dynamic";
@@ -53,10 +54,19 @@ function isWebsiteEvent(value: unknown): value is { id: string } {
 }
 
 export default async function Home() {
-  const [websiteAnnouncements, websiteEvents] = await Promise.all([
+  const admin = createSupabaseAdmin();
+  const [websiteAnnouncements, websiteEvents, workingEmployeesResult] = await Promise.all([
     getWebsiteList("announcements", announcements, isWebsiteAnnouncement),
     getWebsiteList("events", events, isWebsiteEvent),
+    admin
+      .from("employee_time_entries")
+      .select("employee_id", { count: "exact", head: true })
+      .is("clock_out", null),
   ]);
+  if (workingEmployeesResult.error) {
+    throw new Error(`Could not read the number of employees on duty: ${workingEmployeesResult.error.message}`);
+  }
+  const workingEmployeesCount = workingEmployeesResult.count ?? 0;
   const latestAnnouncement = [...websiteAnnouncements].sort(
     (a, b) => b.publishedAt.localeCompare(a.publishedAt),
   )[0];
@@ -94,6 +104,19 @@ export default async function Home() {
                 Hacer un pedido <span aria-hidden="true">→</span>
               </a> */}
             </div>
+            <aside
+              className="working-status"
+              aria-label={`Personas trabajando ahora: ${workingEmployeesCount}`}
+            >
+              <span className="working-status-indicator" aria-hidden="true" />
+              <div>
+                <span className="working-status-label">AHORA MISMO EN SERVICIO</span>
+                <p>
+                  <strong>{workingEmployeesCount}</strong>{" "}
+                  {workingEmployeesCount === 1 ? "persona trabajando" : "personas trabajando"}
+                </p>
+              </div>
+            </aside>
           </div>
 
           <div className="hero-visual">
