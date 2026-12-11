@@ -107,7 +107,7 @@ export default function AuthForm({ mode }: { mode: AuthFormMode }) {
       setCompleted(true);
       setMessage(
         mode === "recover"
-          ? "Si el usuario existe, recibirá por Discord un mensaje privado con los siguientes pasos."
+          ? "Si el nombre de usuario está asociado a una cuenta, recibirás un mensaje privado de Hungry Lynx en Discord con los pasos para restablecer la contraseña. Por seguridad, no confirmaremos si existe una cuenta."
           : "La contraseña se ha actualizado. Inicia sesión con la nueva contraseña.",
       );
     } catch {
@@ -121,7 +121,7 @@ export default function AuthForm({ mode }: { mode: AuthFormMode }) {
     return (
       <>
         <p className="auth-message" role="status">{message}</p>
-        {mode !== "register" && (
+        {mode !== "register" && mode !== "recover" && (
           <Link className="auth-back" href="/iniciar-sesion">
             ← Ir a iniciar sesión
           </Link>

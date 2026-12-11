@@ -1,7 +1,13 @@
 import Link from "next/link";
 import AuthForm from "../auth-form";
 
-export default function PasswordRecoveryPage() {
+export default async function PasswordRecoveryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+
   return (
     <main className="auth-shell">
       <section className="auth-card" aria-labelledby="recovery-title">
@@ -11,9 +17,13 @@ export default function PasswordRecoveryPage() {
         <p className="eyebrow">RECUPERAR ACCESO</p>
         <h1 id="recovery-title">¿Olvidaste tu contraseña?</h1>
         <p className="auth-intro">
-          Escribe tu nombre de usuario. Si está asociado a una cuenta, recibirás
-          un enlace de un solo uso por mensaje privado en Discord.
+          Recupera el acceso de forma segura mediante un mensaje privado en Discord.
         </p>
+        {error === "enlace" && (
+          <p className="auth-message" role="alert">
+            El enlace no es válido o ha caducado. Solicita uno nuevo para continuar.
+          </p>
+        )}
         <AuthForm mode="recover" />
         <Link className="auth-back" href="/iniciar-sesion">
           ← Volver a iniciar sesión

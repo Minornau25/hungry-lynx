@@ -56,7 +56,7 @@ export async function POST(request: Request) {
   try {
     await sendDiscordDM(
       profile.discord_user_id,
-      `Hola. Se solicitó restablecer la contraseña de tu cuenta Hungry Lynx. Usa este enlace de un solo uso para continuar: ${resetUrl.toString()}\n\nSi no lo solicitaste, ignora este mensaje. No compartas el enlace.`,
+      `Hola. Recibimos una solicitud para cambiar la contraseña de tu cuenta Hungry Lynx. Abre este enlace y pulsa «Continuar» para elegir una contraseña nueva: ${resetUrl.toString()}\n\nEl enlace es de un solo uso. Si no solicitaste el cambio, ignora este mensaje y no compartas el enlace.`,
     );
     await recordDiscordAudit(
       `🔑 Recuperación enviada por DM · Discord ID: ${profile.discord_user_id}`,
