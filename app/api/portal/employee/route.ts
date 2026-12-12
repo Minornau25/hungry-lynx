@@ -11,8 +11,10 @@ import {
 import { readJson } from "@/app/lib/auth";
 import { sendCommunityProposalEmbed } from "@/app/lib/discord";
 import { consumeRateLimit } from "@/app/lib/rate-limit";
+import { publishPortalRefresh } from "@/app/lib/portal-broadcast";
 import products from "@/app/product-data";
 import combos from "@/app/combo-data";
+import partners from "@/app/partner-data";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,6 +28,20 @@ type ServiceCatalog = {
   priceableItems: ServicePurchaseItem[];
   servicePurchaseItems: ServicePurchaseItem[];
 };
+type PortalPartner = {
+  id: string;
+  name: string;
+  validFrom: string;
+  initials: string;
+  active: boolean;
+  image?: string;
+  benefit?: string;
+};
+
+const defaultPartners: PortalPartner[] = partners.map(({ image, ...partner }) => ({
+  ...partner,
+  image: image.src,
+}));
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -86,6 +102,33 @@ async function loadServicePurchaseCatalog(admin: ReturnType<typeof createSupabas
   return { priceableItems, servicePurchaseItems };
 }
 
+function isPortalPartnerList(value: unknown): value is PortalPartner[] {
+  return Array.isArray(value) && value.every((entry) =>
+    isRecord(entry) &&
+    typeof entry.id === "string" &&
+    typeof entry.name === "string" &&
+    typeof entry.validFrom === "string" &&
+    typeof entry.initials === "string" &&
+    typeof entry.active === "boolean" &&
+    (entry.image === undefined || typeof entry.image === "string") &&
+    (entry.benefit === undefined || typeof entry.benefit === "string"),
+  );
+}
+
+async function loadCurrentPartners(admin: ReturnType<typeof createSupabaseAdmin>) {
+  const { data, error } = await admin
+    .from("website_content")
+    .select("value")
+    .eq("key", "partners")
+    .maybeSingle();
+  if (error) throw new Error(`Could not read the public partner list: ${error.message}`);
+  if (data?.value === null || data?.value === undefined) return defaultPartners;
+  if (!isPortalPartnerList(data.value)) {
+    throw new Error("The saved partner list has an invalid format.");
+  }
+  return data.value;
+}
+
 async function getEmployeeProfile() {
   const profile = await getCurrentProfile();
   if (!profile) return { response: errorResponse("Inicia sesión para acceder al portal.", 401) };
@@ -122,6 +165,9 @@ export async function GET(request: Request) {
     }
     const currentServiceCatalog = section === "sams-sapd" || section === "calculator"
       ? await loadServicePurchaseCatalog(admin)
+      : null;
+    const currentPartners = section === "benefits"
+      ? await loadCurrentPartners(admin)
       : null;
     if (
       !isCalendarDate(fridgeWeekStart) ||
@@ -234,7 +280,7 @@ export async function GET(request: Request) {
       loadServicePurchases
         ? admin
           .from("employee_service_purchases")
-          .select("id, department, badge_number, product_name, quantity, line_total, created_at")
+          .select("id, department, badge_number, product_id, product_name, quantity, line_total, purchase_date, created_at")
           .eq("location_id", profile.location_id)
           .eq("week_start", weekStart)
           .order("created_at", { ascending: false })
@@ -268,6 +314,15 @@ export async function GET(request: Request) {
     ];
     const failedResult = results.find((result) => result.error);
     if (failedResult?.error) {
+      if (
+        loadServicePurchases &&
+        servicePurchasesResult.error?.message.includes("purchase_date")
+      ) {
+        return errorResponse(
+          "El registro diario de compras no está preparado. Aplica la migración 20261219000000_sams_sapd_daily_pack_limit.sql.",
+          503,
+        );
+      }
       console.error("[employee-portal] Could not load portal data:", failedResult.error.message);
       return errorResponse("No se pudieron cargar los datos del portal.", 503);
     }
@@ -369,15 +424,18 @@ export async function GET(request: Request) {
         id: purchase.id,
         department: purchase.department,
         badgeNumber: purchase.badge_number,
+        productId: purchase.product_id,
         productName: purchase.product_name,
         quantity: purchase.quantity,
         lineTotal: Number(purchase.line_total),
+        purchaseDate: purchase.purchase_date,
         createdAt: purchase.created_at,
       })),
       ...(currentServiceCatalog ? { catalogItems: currentServiceCatalog.priceableItems } : {}),
       ...(section === "sams-sapd" && currentServiceCatalog
         ? { servicePurchaseItems: currentServiceCatalog.servicePurchaseItems }
         : {}),
+      ...(currentPartners ? { partners: currentPartners } : {}),
     });
   } catch (error) {
     console.error(
@@ -478,6 +536,7 @@ export async function POST(request: Request) {
         console.error("[employee-portal] Clock-in failed:", error.message);
         return errorResponse("No se pudo iniciar el fichaje.", 503);
       }
+      await publishPortalRefresh("timeclock");
       return NextResponse.json({ ok: true, openPunch: openEntry });
     }
 
@@ -507,6 +566,7 @@ export async function POST(request: Request) {
         return errorResponse("No se pudo cerrar el fichaje.", 503);
       }
       if (!closedEntry) return errorResponse("El fichaje ya se había cerrado.", 409);
+      await publishPortalRefresh("timeclock");
       return NextResponse.json({ ok: true, clockOut: closedEntry.clock_out });
     }
 
@@ -519,6 +579,7 @@ export async function POST(request: Request) {
         console.error("[employee-portal] Fridge consumption failed:", error.message);
         return errorResponse("No se pudo anotar el consumo.", 503);
       }
+      await publishPortalRefresh("fridge");
       return NextResponse.json({ ok: true, dayCount: data });
     }
 
@@ -561,6 +622,7 @@ export async function POST(request: Request) {
           status,
         );
       }
+      await publishPortalRefresh("rascas");
       return NextResponse.json({ ok: true, buyer: Array.isArray(data) ? data[0] : data });
     }
 
@@ -641,6 +703,13 @@ export async function POST(request: Request) {
         });
       }
 
+      const emergencyPacks = validatedItems.filter((item) =>
+        item.productId === "combo-5x5" || item.productId === "combo-10x10",
+      );
+      if (emergencyPacks.length > 1 || emergencyPacks.some((item) => item.quantity !== 1)) {
+        return errorResponse("Solo se permite un pack 5x5 o 10x10 por placa, servicio y día.");
+      }
+
       const { data, error } = await admin.rpc("record_employee_service_purchase_batch", {
         p_employee_id: profile.id,
         p_location_id: locationId,
@@ -649,15 +718,25 @@ export async function POST(request: Request) {
         p_items: validatedItems,
       });
       if (error) {
+        if (error.message.includes("Emergency pack daily limit reached")) {
+          return errorResponse("Esta placa ya ha comprado un pack 5x5 o 10x10 hoy en este servicio.", 409);
+        }
+        if (
+          error.message.includes("Only one emergency pack") ||
+          error.message.includes("An emergency pack must have quantity one")
+        ) {
+          return errorResponse("Solo se permite un pack 5x5 o 10x10 por placa, servicio y día.");
+        }
         console.error("[employee-portal] Service purchase recording failed:", error.code, error.message);
         if (error.code === "PGRST202" || error.code === "42883") {
           return errorResponse(
-            "Supabase no tiene disponible la función de registro de compras. Aplica la migración 20261215000000_rasca_and_sams_sapd_rollup.sql.",
+            "Supabase no tiene disponible la función de registro de compras. Aplica las migraciones 20261215000000_rasca_and_sams_sapd_rollup.sql y 20261219000000_sams_sapd_daily_pack_limit.sql.",
             503,
           );
         }
         return errorResponse("No se pudo registrar la compra.", 503);
       }
+      await publishPortalRefresh("service-purchases");
       return NextResponse.json({ ok: true, lineCount: data });
     }
 
@@ -677,6 +756,7 @@ export async function POST(request: Request) {
         console.error("[employee-portal] Anonymous suggestion failed:", error.message);
         return errorResponse("No se pudo enviar la sugerencia.", 503);
       }
+      await publishPortalRefresh("suggestions");
 
       try {
         await sendCommunityProposalEmbed({
@@ -720,6 +800,7 @@ export async function POST(request: Request) {
         console.error("[employee-portal] Announcement creation failed:", error.message);
         return errorResponse("No se pudo publicar el anuncio.", 503);
       }
+      await publishPortalRefresh("announcements");
       return NextResponse.json({ ok: true });
     }
 
@@ -775,6 +856,7 @@ export async function POST(request: Request) {
         console.error("[employee-portal] Fridge settlement update failed:", error.message);
         return errorResponse("No se pudo actualizar el estado de pago.", 503);
       }
+      await publishPortalRefresh("fridge");
       return NextResponse.json({ ok: true });
     }
 

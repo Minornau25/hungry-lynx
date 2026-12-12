@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import styles from "./guides-admin.module.css";
+import { subscribeToPortalRefresh } from "./lib/portal-realtime";
 import {
   initialGuides,
   isGuideList,
@@ -89,6 +90,10 @@ export function EmployeeGuides() {
   useEffect(() => {
     void loadGuides();
   }, [loadGuides]);
+
+  useEffect(() => subscribeToPortalRefresh((resource) => {
+    if (resource === "guides") void loadGuides();
+  }), [loadGuides]);
 
   return (
     <section className={`employee-module-card employee-module-card-wide ${styles.library}`} id="employee-documents">

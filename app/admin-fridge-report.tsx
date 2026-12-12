@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { subscribeToPortalRefresh } from "./lib/portal-realtime";
 
 type FridgeReport = {
   locationName: string | null;
@@ -76,6 +77,10 @@ export function AdminFridgeReport() {
       requestId.current += 1;
     };
   }, [loadReport]);
+
+  useEffect(() => subscribeToPortalRefresh((resource) => {
+    if (resource === "fridge") void loadReport(selectedWeek || undefined);
+  }), [loadReport, selectedWeek]);
 
   return (
     <section className="employee-workspace admin-workspace" aria-labelledby="fridge-report-title">

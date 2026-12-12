@@ -3,6 +3,8 @@ import { revalidateTag } from "next/cache";
 import { createSupabaseAdmin } from "@/app/lib/supabase-admin";
 import { getCurrentProfile } from "@/app/lib/profile";
 import { readJson } from "@/app/lib/auth";
+import { publishPortalRefresh } from "@/app/lib/portal-broadcast";
+import type { PortalRefreshResource } from "@/app/lib/portal-refresh-types";
 import {
   addCalendarDays,
   getMadridDate,
@@ -52,7 +54,7 @@ const recordResources = {
   servicePurchases: {
     table: "employee_service_purchases",
     fields: [],
-    select: "id, location_id, department, badge_number, product_name, quantity, line_total, week_start, created_at",
+    select: "id, location_id, department, badge_number, product_id, product_name, quantity, line_total, purchase_date, week_start, created_at",
     order: "created_at",
   },
   settlements: {
@@ -76,6 +78,16 @@ const recordResources = {
 } as const;
 
 type RecordResource = keyof typeof recordResources;
+
+const refreshResourceByRecord: Partial<Record<RecordResource, PortalRefreshResource>> = {
+  announcements: "announcements",
+  fridge: "fridge",
+  punches: "timeclock",
+  rascas: "rascas",
+  servicePurchases: "service-purchases",
+  suggestions: "suggestions",
+  settlements: "fridge",
+};
 
 const defaultWebsiteContent = [
   {
@@ -441,6 +453,7 @@ export async function POST(request: Request) {
         return responseError("El empleado no tiene un fichaje abierto.", 404);
       }
       await finishAudit(auditId, "completed");
+      await publishPortalRefresh("timeclock");
       return NextResponse.json({ ok: true });
     }
 
@@ -463,6 +476,7 @@ export async function POST(request: Request) {
         return responseError("No se pudo actualizar la configuración del servicio.", 503);
       }
       await finishAudit(auditId, "completed");
+      await publishPortalRefresh("settings");
       return NextResponse.json({ ok: true });
     }
 
@@ -489,6 +503,13 @@ export async function POST(request: Request) {
       }
       revalidateTag("website-content");
       await finishAudit(auditId, "completed");
+      if (key === "products" || key === "combos") {
+        await publishPortalRefresh("catalog");
+      } else if (key === "partners") {
+        await publishPortalRefresh("partners");
+      } else if (key === "guides") {
+        await publishPortalRefresh("guides");
+      }
       return NextResponse.json({ ok: true });
     }
 
@@ -589,6 +610,8 @@ export async function POST(request: Request) {
       return responseError("No se encontró el registro.", 404);
     }
     await finishAudit(auditId, "completed");
+    const refreshResource = refreshResourceByRecord[resource];
+    if (refreshResource) await publishPortalRefresh(refreshResource);
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error(

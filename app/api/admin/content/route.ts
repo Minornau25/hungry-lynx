@@ -8,6 +8,7 @@ import {
   startWebsiteAdminAudit,
 } from "@/app/lib/website-admin";
 import { isGuideList } from "@/app/guide-content";
+import { publishPortalRefresh } from "@/app/lib/portal-broadcast";
 import products from "@/app/product-data";
 import combos from "@/app/combo-data";
 import partners from "@/app/partner-data";
@@ -159,6 +160,13 @@ export async function POST(request: Request) {
 
     revalidateTag("website-content");
     await finishWebsiteAdminAudit(auditId, "completed");
+    if (key === "products" || key === "combos") {
+      await publishPortalRefresh("catalog");
+    } else if (key === "partners") {
+      await publishPortalRefresh("partners");
+    } else if (key === "guides") {
+      await publishPortalRefresh("guides");
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error(

@@ -7,8 +7,10 @@ import combos from "./combo-data";
 import partners from "./partner-data";
 import products from "./product-data";
 import { EmployeeGuides } from "./guides-admin";
+import { subscribeToPortalRefresh } from "./lib/portal-realtime";
 import samsLogo from "../images/logos-convenios/sams.png";
 import sapdLogo from "../images/logos-convenios/sapd.png";
+import type { PortalRefreshResource } from "./lib/portal-refresh-types";
 
 type Announcement = {
   id: string;
@@ -18,6 +20,15 @@ type Announcement = {
 };
 
 type PortalCatalogItem = { id: string; name: string; price: string };
+type PortalPartner = {
+  id: string;
+  name: string;
+  validFrom: string;
+  initials: string;
+  active: boolean;
+  image?: string;
+  benefit?: string;
+};
 
 type PortalData = {
   today: string;
@@ -35,13 +46,16 @@ type PortalData = {
     id: string;
     department: "sams" | "sapd";
     badgeNumber: string;
+    productId: string;
     productName: string;
     quantity: number;
     lineTotal: number;
+    purchaseDate: string;
     createdAt: string;
   }[];
   catalogItems?: PortalCatalogItem[];
   servicePurchaseItems?: PortalCatalogItem[];
+  partners?: PortalPartner[];
   fridge: {
     weekStart: string;
     weekEnd: string;
@@ -70,6 +84,19 @@ export type EmployeePortalSection =
   | "sams-sapd"
   | "administration";
 
+const sectionsForRefresh: Record<PortalRefreshResource, EmployeePortalSection[]> = {
+  announcements: ["home"],
+  catalog: ["calculator", "sams-sapd"],
+  fridge: ["fridge"],
+  guides: [],
+  partners: ["benefits"],
+  rascas: ["rascas"],
+  "service-purchases": ["sams-sapd"],
+  settings: ["timeclock"],
+  suggestions: ["home"],
+  timeclock: ["home", "timeclock"],
+};
+
 type PortalResponse = PortalData | { error: string };
 
 const priceableItems = [
@@ -85,6 +112,11 @@ const servicePurchaseItems = [
   ...servicePurchaseProducts.map(({ id, name, price }) => ({ id, name, price })),
   ...combos.map(({ id, name, price }) => ({ id, name, price })),
 ];
+const defaultPortalPartners: PortalPartner[] = partners.map(({ image, ...partner }) => ({
+  ...partner,
+  image: image.src,
+}));
+const emergencyPackIds = new Set(["combo-5x5", "combo-10x10"]);
 const serviceDepartments = [
   { id: "sams", name: "SAMS", logo: samsLogo },
   { id: "sapd", name: "SAPD", logo: sapdLogo },
@@ -97,6 +129,10 @@ function isPortalData(value: PortalResponse): value is PortalData {
 
 function getPrice(price: string) {
   return Number(price.replace(/[^\d.]/g, "")) || 0;
+}
+
+function normalizeBadge(value: string) {
+  return value.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleUpperCase("es");
 }
 
 function formatMoney(value: number) {
@@ -136,6 +172,7 @@ export default function EmployeeWorkspace({
   const [data, setData] = useState<PortalData | null>(null);
   const availablePriceableItems = data?.catalogItems ?? priceableItems;
   const availableServicePurchaseItems = data?.servicePurchaseItems ?? servicePurchaseItems;
+  const availablePartners = data?.partners ?? defaultPortalPartners;
   const servicePurchaseItemById = useMemo(
     () => new Map(availableServicePurchaseItems.map((item) => [item.id, item])),
     [availableServicePurchaseItems],
@@ -199,9 +236,45 @@ export default function EmployeeWorkspace({
     }
   }, [section]);
 
+  const refreshCurrentData = useCallback(async () => {
+    const params = new URLSearchParams({ section });
+    if (section === "timeclock" && clockFrom && clockTo) {
+      params.set("from", clockFrom);
+      params.set("to", clockTo);
+    }
+    if (section === "fridge" && fridgeWeek) params.set("fridgeWeek", fridgeWeek);
+
+    try {
+      const response = await fetch(`/api/portal/employee?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const result: PortalResponse = await response.json();
+      if (!response.ok || !isPortalData(result)) {
+        throw new Error("error" in result ? result.error : "No se pudieron actualizar los datos.");
+      }
+      setData(result);
+    } catch (error) {
+      console.error("[employee-workspace] Could not refresh the active section:", error);
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "No se pudieron actualizar los datos del portal.",
+      );
+    }
+  }, [clockFrom, clockTo, fridgeWeek, section]);
+
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (section === "documents") return;
+    return subscribeToPortalRefresh((resource) => {
+      if (sectionsForRefresh[resource].includes(section)) {
+        void refreshCurrentData();
+      }
+    });
+  }, [refreshCurrentData, section]);
 
   useEffect(() => {
     setSelectedItem((current) =>
@@ -422,6 +495,15 @@ export default function EmployeeWorkspace({
   function addServiceCartItem(department: ServiceDepartment) {
     const productId = selectedServiceItems[department];
     if (!servicePurchaseItemById.has(productId)) return;
+    if (emergencyPackIds.has(productId)) {
+      const packInCart = Object.entries(serviceCarts[department]).some(
+        ([id, quantity]) => emergencyPackIds.has(id) && quantity > 0,
+      );
+      if (packInCart || hasDailyEmergencyPackPurchase(department)) {
+        setNotice("Esta placa solo puede comprar un pack 5x5 o 10x10 por día en este servicio.");
+        return;
+      }
+    }
     setServiceCarts((current) => ({
       ...current,
       [department]: {
@@ -437,6 +519,16 @@ export default function EmployeeWorkspace({
     change: number,
   ) {
     setServiceCarts((current) => {
+      if (
+        change > 0 &&
+        emergencyPackIds.has(productId) &&
+        (current[department][productId] >= 1 ||
+          Object.entries(current[department]).some(
+            ([id, quantity]) => id !== productId && emergencyPackIds.has(id) && quantity > 0,
+          ))
+      ) {
+        return current;
+      }
       const quantity = Math.min(
         100,
         Math.max(0, (current[department][productId] ?? 0) + change),
@@ -456,12 +548,21 @@ export default function EmployeeWorkspace({
     const items = Object.entries(serviceCarts[department])
       .filter(([productId]) => servicePurchaseItemById.has(productId))
       .map(([productId, quantity]) => ({ productId, quantity }));
+    const emergencyPacks = items.filter((item) => emergencyPackIds.has(item.productId));
     if (!badgeNumber) {
       setNotice("Introduce el número de placa antes de confirmar la compra.");
       return;
     }
     if (!items.length) {
       setNotice("Añade al menos un producto o combo al carrito.");
+      return;
+    }
+    if (emergencyPacks.length > 1 || emergencyPacks.some((item) => item.quantity !== 1)) {
+      setNotice("Solo se permite un pack 5x5 o 10x10 por placa, servicio y día.");
+      return;
+    }
+    if (emergencyPacks.length && hasDailyEmergencyPackPurchase(department)) {
+      setNotice("Esta placa ya ha comprado un pack 5x5 o 10x10 hoy en este servicio.");
       return;
     }
 
@@ -476,6 +577,16 @@ export default function EmployeeWorkspace({
     if (sent) {
       setServiceCarts((current) => ({ ...current, [department]: {} }));
     }
+  }
+
+  function hasDailyEmergencyPackPurchase(department: ServiceDepartment) {
+    const badge = normalizeBadge(serviceBadges[department]);
+    return Boolean(badge && data?.samsSapdPurchases.some((purchase) =>
+      purchase.department === department &&
+      normalizeBadge(purchase.badgeNumber) === badge &&
+      purchase.purchaseDate === data.today &&
+      emergencyPackIds.has(purchase.productId),
+    ));
   }
 
   async function deleteAdminRecord(
@@ -792,9 +903,13 @@ export default function EmployeeWorkspace({
               </div>
             </div>
             <div className="employee-partner-grid">
-              {partners.filter((partner) => partner.active).map((partner) => (
+              {availablePartners.filter((partner) => partner.active).map((partner) => (
                 <article className="employee-partner-card" key={partner.id}>
-                  <Image src={partner.image} alt="" width={52} height={52} />
+                  {partner.image ? (
+                    <Image src={partner.image} alt="" width={52} height={52} unoptimized />
+                  ) : (
+                    <span aria-hidden="true">{partner.initials}</span>
+                  )}
                   <div>
                     <h4>{partner.name}</h4>
                     <span>Convenio desde {partner.validFrom}</span>
@@ -836,6 +951,10 @@ export default function EmployeeWorkspace({
                       <Image src={department.logo} alt="" width={54} height={54} />
                       <h4>{department.name}</h4>
                     </div>
+                    <p className="employee-hint">
+                      Por convenio, cada placa puede comprar un pack 5x5 o 10x10 al día en este servicio.
+                      El gasto se acumula por semana.
+                    </p>
                     <div className="employee-form employee-service-form">
                       <label htmlFor={`${department.id}-badge`}>Número de placa</label>
                       <input
@@ -863,11 +982,21 @@ export default function EmployeeWorkspace({
                           </option>
                         ))}
                       </select>
+                      {hasDailyEmergencyPackPurchase(department.id) && (
+                        <small className="employee-hint">
+                          Esta placa ya compró su pack de emergencia de hoy.
+                        </small>
+                      )}
                       <button
                         className="employee-button employee-button-secondary"
                         disabled={
                           busy === "service-purchase" ||
                           !availableServicePurchaseItems.length ||
+                          (emergencyPackIds.has(selectedServiceItems[department.id]) &&
+                            (hasDailyEmergencyPackPurchase(department.id) ||
+                              Object.entries(serviceCarts[department.id]).some(
+                                ([id, quantity]) => emergencyPackIds.has(id) && quantity > 0,
+                              ))) ||
                           (serviceCarts[department.id][selectedServiceItems[department.id]] ?? 0) >= 100
                         }
                         onClick={() => addServiceCartItem(department.id)}
@@ -894,7 +1023,8 @@ export default function EmployeeWorkspace({
                                 <strong>{item.quantity}</strong>
                                 <button
                                   aria-label={`Añadir uno de ${item.name}`}
-                                  disabled={item.quantity >= 100}
+                                  disabled={item.quantity >= 100 ||
+                                    (emergencyPackIds.has(item.id) && item.quantity >= 1)}
                                   onClick={() => adjustServiceCartItem(department.id, item.id, 1)}
                                   type="button"
                                 >
@@ -929,13 +1059,14 @@ export default function EmployeeWorkspace({
                       <table className="employee-table">
                         <thead>
                           <tr>
-                            <th>Placa</th><th>Producto</th><th>Ud.</th><th>Importe</th>
+                            <th>Fecha</th><th>Placa</th><th>Producto</th><th>Ud.</th><th>Importe</th>
                             {data.canManageAllLocations && <th>Acciones</th>}
                           </tr>
                         </thead>
                         <tbody>
                           {purchases.map((purchase) => (
                             <tr key={purchase.id}>
+                              <td>{formatDate(purchase.purchaseDate)}</td>
                               <td>{purchase.badgeNumber}</td>
                               <td>{purchase.productName}</td>
                               <td>{purchase.quantity}</td>
@@ -964,7 +1095,7 @@ export default function EmployeeWorkspace({
                           ))}
                           {!purchases.length && (
                             <tr>
-                              <td colSpan={data.canManageAllLocations ? 5 : 4}>
+                              <td colSpan={data.canManageAllLocations ? 6 : 5}>
                                 Todavía no hay compras esta semana.
                               </td>
                             </tr>
