@@ -129,6 +129,45 @@ async function loadCurrentPartners(admin: ReturnType<typeof createSupabaseAdmin>
   return data.value;
 }
 
+async function loadWeeklyPunchEntries(
+  admin: ReturnType<typeof createSupabaseAdmin>,
+  locationId: string | null,
+  weekStart: string,
+  weekEnd: string,
+) {
+  if (!locationId) throw new Error("Cannot load weekly punches without an assigned location.");
+  const weekStartAt = getMadridDateStart(weekStart);
+  const weekEndAt = getMadridDateStart(weekEnd);
+  const pageSize = 1000;
+  const entries: {
+    employee_id: string;
+    clock_in: string;
+    clock_out: string | null;
+  }[] = [];
+  let offset = 0;
+
+  while (true) {
+    const { data, error } = await admin
+      .from("employee_time_entries")
+      .select("id, employee_id, clock_in, clock_out")
+      .eq("location_id", locationId)
+      .lt("clock_in", weekEndAt)
+      // Include in-week starts and earlier punches that have since been closed.
+      .or(`clock_in.gte.${weekStartAt},and(clock_in.lt.${weekStartAt},clock_out.gte.${weekStartAt})`)
+      .order("clock_in", { ascending: true })
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw new Error(`Could not read weekly employee punches: ${error.message}`);
+
+    const page = data ?? [];
+    entries.push(...page);
+    if (page.length < pageSize) break;
+    offset += page.length;
+  }
+
+  return { data: entries, error: null };
+}
+
 async function getEmployeeProfile() {
   const profile = await getCurrentProfile();
   if (!profile) return { response: errorResponse("Inicia sesión para acceder al portal.", 401) };
@@ -235,7 +274,7 @@ export async function GET(request: Request) {
           .limit(1000)
         : skippedQuery,
       loadHome
-        ? admin.rpc("employee_weekly_hours", { p_location_id: profile.location_id })
+        ? loadWeeklyPunchEntries(admin, profile.location_id, weekStart, weekEnd)
         : skippedQuery,
       loadEmployees
         ? admin
@@ -339,12 +378,20 @@ export async function GET(request: Request) {
         employee.display_name?.trim() || employee.username,
       ]),
     );
-    const rankingSeconds = new Map<string, number>(
-      (rankingResult.data ?? []).map((entry: { employee_id: string; total_seconds: string | number }) => [
-        entry.employee_id,
-        Number(entry.total_seconds),
-      ]),
-    );
+    const weekStartTimestamp = new Date(getMadridDateStart(weekStart)).getTime();
+    const weekEndTimestamp = new Date(getMadridDateStart(weekEnd)).getTime();
+    const nowTimestamp = Date.now();
+    const rankingSeconds = new Map<string, number>();
+    for (const entry of rankingResult.data ?? []) {
+      const clockIn = new Date(entry.clock_in).getTime();
+      const clockOut = entry.clock_out ? new Date(entry.clock_out).getTime() : nowTimestamp;
+      if (!Number.isFinite(clockIn) || !Number.isFinite(clockOut)) continue;
+      const seconds = Math.max(
+        0,
+        (Math.min(clockOut, weekEndTimestamp) - Math.max(clockIn, weekStartTimestamp)) / 1000,
+      );
+      rankingSeconds.set(entry.employee_id, (rankingSeconds.get(entry.employee_id) ?? 0) + seconds);
+    }
     const ranking = employees
       .map((employee) => ({
         employeeId: employee.id,
