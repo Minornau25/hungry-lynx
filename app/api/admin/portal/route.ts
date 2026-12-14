@@ -405,6 +405,44 @@ export async function GET(request: Request) {
     }
     if (!validResource(resource)) return responseError("El recurso no es válido.");
 
+    if (resource === "punches") {
+      const { data, error } = await admin
+        .from("employee_time_entries")
+        .select("id, employee_id, location_id, clock_in, clock_out, created_at")
+        .order("clock_out", { ascending: true, nullsFirst: true })
+        .order("clock_in", { ascending: false })
+        .limit(500);
+      if (error) throw new Error(`Could not read punches: ${error.message}`);
+      const entries = data ?? [];
+      const employeeIds = [...new Set(entries.map((entry) => entry.employee_id))];
+      const { data: employees, error: employeesError } = employeeIds.length
+        ? await admin
+          .from("profiles")
+          .select("id, display_name, username")
+          .in("id", employeeIds)
+        : { data: [], error: null };
+      if (employeesError) {
+        throw new Error(`Could not read punch employees: ${employeesError.message}`);
+      }
+      const employeesById = new Map(
+        (employees ?? []).map((employee) => [
+          employee.id,
+          { name: employee.display_name || employee.username, username: employee.username },
+        ]),
+      );
+      const records = entries.map((entry) => ({
+        ...entry,
+        employee_name: employeesById.get(entry.employee_id)?.name ?? "Empleado",
+        employee_username: employeesById.get(entry.employee_id)?.username ?? "",
+      })).sort((a, b) => {
+        if ((a.clock_out === null) !== (b.clock_out === null)) {
+          return a.clock_out === null ? -1 : 1;
+        }
+        return new Date(b.clock_in).getTime() - new Date(a.clock_in).getTime();
+      });
+      return NextResponse.json({ records });
+    }
+
     const config = recordResources[resource];
     const { data, error } = await admin
       .from(config.table)

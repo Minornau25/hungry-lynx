@@ -49,6 +49,15 @@ export default function AdminWorkspace() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [punchSearch, setPunchSearch] = useState("");
+  const [punchFilter, setPunchFilter] = useState("all");
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (resource !== "punches" || !records.some((record) => record.clock_out === null)) return;
+    const interval = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(interval);
+  }, [records, resource]);
 
   const loadRecords = useCallback(async (nextResource = resource) => {
     setLoading(true);
@@ -199,7 +208,7 @@ export default function AdminWorkspace() {
   }
 
   async function deleteSelected() {
-    const record = records[selected];
+    const record = records[resource === "punches" ? selectedPunchIndex : selected];
     if (!record) return;
     if (!window.confirm("¿Quieres borrar o cancelar este registro? Esta acción no se puede deshacer.")) return;
     if (resource === "invitations") {
@@ -222,14 +231,53 @@ export default function AdminWorkspace() {
   }
 
   async function forceClockOut() {
-    const record = records[selected];
+    const record = records[selectedPunchIndex];
     if (!record || typeof record.employee_id !== "string") return;
     await sendAction({ action: "clock-out", employeeId: record.employee_id });
   }
 
-  const selectedRecord = records[selected];
+  const openPunchCount = records.filter((record) => record.clock_out === null).length;
+  const filteredPunches = resource === "punches"
+    ? records.filter((record) => {
+      const isOpen = record.clock_out === null;
+      const employeeName = String(record.employee_name ?? "");
+      const username = String(record.employee_username ?? "");
+      const matchesSearch = `${employeeName} ${username}`.toLocaleLowerCase("es").includes(punchSearch.trim().toLocaleLowerCase("es"));
+      return matchesSearch && (
+        punchFilter === "all" ||
+        (punchFilter === "open" && isOpen) ||
+        (punchFilter === "closed" && !isOpen)
+      );
+    })
+    : [];
+  const selectedPunchIndex = filteredPunches.some((record) => record === records[selected])
+    ? selected
+    : records.indexOf(filteredPunches[0]);
+  const selectedRecord = records[resource === "punches" ? selectedPunchIndex : selected];
   const isOpenPunch = resource === "punches" && selectedRecord?.clock_out === null;
   const isUsedInvitation = resource === "invitations" && selectedRecord?.used_at !== null;
+
+  function formatPunchDate(value: unknown) {
+    if (typeof value !== "string") return "Hora no disponible";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Hora no disponible";
+    return new Intl.DateTimeFormat("es-ES", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(date);
+  }
+
+  function formatElapsed(value: unknown, endValue?: unknown) {
+    if (typeof value !== "string") return "—";
+    const startedAt = new Date(value).getTime();
+    if (Number.isNaN(startedAt)) return "—";
+    const endedAt = typeof endValue === "string" ? new Date(endValue).getTime() : now;
+    if (Number.isNaN(endedAt)) return "—";
+    const totalMinutes = Math.max(0, Math.floor((endedAt - startedAt) / 60_000));
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return hours ? `${hours} h ${minutes} min` : `${minutes} min`;
+  }
 
   return (
     <section className="employee-workspace admin-workspace" aria-labelledby="admin-title">
@@ -288,25 +336,114 @@ export default function AdminWorkspace() {
             </p>
           )}
 
+          {resource === "punches" && (
+            <div className="admin-punch-dashboard">
+              <div className="admin-punch-summary" aria-live="polite">
+                <div>
+                  <span className="admin-punch-summary-indicator is-open" />
+                  <strong>{openPunchCount}</strong>
+                  <span>En curso</span>
+                </div>
+                <div>
+                  <strong>{records.length - openPunchCount}</strong>
+                  <span>Finalizados</span>
+                </div>
+                <div>
+                  <strong>{records.length}</strong>
+                  <span>Fichajes recientes</span>
+                </div>
+              </div>
+              <div className="admin-punch-controls">
+                <label>
+                  Buscar trabajador
+                  <input
+                    type="search"
+                    placeholder="Nombre o usuario"
+                    value={punchSearch}
+                    onChange={(event) => setPunchSearch(event.target.value)}
+                  />
+                </label>
+                <label>
+                  Mostrar
+                  <select value={punchFilter} onChange={(event) => setPunchFilter(event.target.value)}>
+                    <option value="all">Todos los fichajes</option>
+                    <option value="open">En curso</option>
+                    <option value="closed">Finalizados</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          )}
+
           <div className="admin-record-layout">
-            <div className="admin-record-list" aria-label="Registros">
+            <div className={`admin-record-list${resource === "punches" ? " is-punch-list" : ""}`} aria-label={resource === "punches" ? "Fichajes" : "Registros"}>
               {loading && <p className="employee-empty">Cargando…</p>}
               {!loading && !records.length && <p className="employee-empty">No hay registros en esta área.</p>}
-              {records.map((record, index) => (
+              {!loading && resource === "punches" && !filteredPunches.length && records.length > 0 && (
+                <p className="employee-empty">No hay fichajes que coincidan con la búsqueda y el filtro.</p>
+              )}
+              {(resource === "punches" ? filteredPunches : records).map((record) => {
+                const index = records.indexOf(record);
+                return (
                 <button
-                  className={`admin-record-option${index === selected ? " is-active" : ""}`}
+                  className={`admin-record-option${index === (resource === "punches" ? selectedPunchIndex : selected) ? " is-active" : ""}${resource === "punches" ? " is-punch-option" : ""}`}
                   key={String(record.id ?? record.admin_id ?? record.key ?? record.discord_user_id ?? index)}
                   onClick={() => chooseRecord(index)}
                   type="button"
                 >
-                  <strong>{getRecordLabel(record)}</strong>
-                  <span>{String(record.id ?? record.admin_id ?? record.key ?? record.employee_id ?? record.discord_user_id ?? "")}</span>
+                  {resource === "punches" ? (
+                    <>
+                      <span className={`admin-punch-status${record.clock_out === null ? " is-open" : ""}`}>
+                        {record.clock_out === null ? "En curso" : "Finalizado"}
+                      </span>
+                      <strong>{String(record.employee_name ?? "Empleado")}</strong>
+                      <span className="admin-punch-option-time">Entrada · {formatPunchDate(record.clock_in)}</span>
+                      {record.clock_out === null
+                        ? <span className="admin-punch-option-duration">Lleva {formatElapsed(record.clock_in)}</span>
+                        : <span className="admin-punch-option-time">Salida · {formatPunchDate(record.clock_out)}</span>}
+                    </>
+                  ) : (
+                    <>
+                      <strong>{getRecordLabel(record)}</strong>
+                      <span>{String(record.id ?? record.admin_id ?? record.key ?? record.employee_id ?? record.discord_user_id ?? "")}</span>
+                    </>
+                  )}
                 </button>
-              ))}
+                );
+              })}
             </div>
 
             <div className="admin-record-editor">
-              {selectedRecord && resource !== "audit" ? (
+              {selectedRecord && resource === "punches" ? (
+                <div className="admin-punch-detail">
+                  <div className="admin-punch-detail-heading">
+                    <div>
+                      <p className="eyebrow">DETALLE DEL FICHAJE</p>
+                      <h3>{String(selectedRecord.employee_name ?? "Empleado")}</h3>
+                      <p>{String(selectedRecord.employee_username ?? "")}</p>
+                    </div>
+                    <span className={`admin-punch-status${isOpenPunch ? " is-open" : ""}`}>
+                      {isOpenPunch ? "En curso" : "Finalizado"}
+                    </span>
+                  </div>
+                  <dl className="admin-punch-times">
+                    <div><dt>Hora de entrada</dt><dd>{formatPunchDate(selectedRecord.clock_in)}</dd></div>
+                    <div><dt>Hora de salida</dt><dd>{selectedRecord.clock_out ? formatPunchDate(selectedRecord.clock_out) : "Todavía fichando"}</dd></div>
+                    <div><dt>Tiempo fichado</dt><dd>{formatElapsed(selectedRecord.clock_in, isOpenPunch ? undefined : selectedRecord.clock_out)}{isOpenPunch ? " (en curso)" : ""}</dd></div>
+                  </dl>
+                  <p className="admin-punch-location">Local: {String(selectedRecord.location_id ?? "No indicado")}</p>
+                  <div className="admin-actions">
+                    {isOpenPunch && (
+                      <button className="employee-button employee-button-secondary" disabled={busy} onClick={() => void forceClockOut()} type="button">
+                        Cerrar fichaje y parar servicio
+                      </button>
+                    )}
+                    <button className="admin-delete-button" disabled={busy} onClick={() => void deleteSelected()} type="button">
+                      Borrar registro
+                    </button>
+                  </div>
+                </div>
+              ) : selectedRecord && resource !== "audit" ? (
                 <>
                   <label htmlFor="admin-record-json">Datos del registro (JSON)</label>
                   <textarea
