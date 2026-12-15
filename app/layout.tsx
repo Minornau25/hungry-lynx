@@ -3,8 +3,10 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Hungry Lynx | Productos, combos y mucho sabor",
-  description:
-    "Explora los productos y combos de Hungry Lynx y encuentra tu próximo antojo.",
+  description: "Explora los productos y combos de Hungry Lynx",
+  icons: {
+    icon: 'images/logo.png', 
+  },
 };
 
 export default function RootLayout({
