@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import "./globals.css";
+// import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Hungry Lynx | Productos, combos y mucho sabor",
   description: "Explora los productos y combos de Hungry Lynx",
   icons: {
-    icon: 'images/logo.png', 
+    icon: './images/Logo.png', 
   },
 };
 
